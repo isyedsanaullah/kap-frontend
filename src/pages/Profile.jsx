@@ -1,51 +1,79 @@
 // src/pages/Profile.jsx
-import { useCallback, useEffect, useState } from 'react';
-import { Building03Icon, LockPasswordIcon, UserIcon, UserMultipleIcon } from '@hugeicons/core-free-icons';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  Building03Icon,
+  Camera01Icon,
+  CropIcon,
+  Delete02Icon,
+  LockPasswordIcon,
+  UserIcon,
+  UserMultipleIcon,
+} from '@hugeicons/core-free-icons';
 import { useAuth } from '../context/AuthContext';
 import service from '../api/service';
 import ContentArea from '../components/layout/ContentArea';
 import { usePageHeader } from '../context/headerContext';
-import { Card, Label } from '../components/ui';
+import { Button, CenteredModal, ConfirmModal } from '../components/ui';
 import { ResponsiveTabs } from '../components/shared/ResponsiveTabs';
+import { FullPageLoader } from '../components/shared/Loaders';
 import { useToast } from '../components/shared/toastContext';
-import ProfileDetailsTab from '../features/profile/components/tabs/ProfileDetailsTab';
+import AvatarCropModal from '../features/profile/components/AvatarCropModal';
+import ProfileHeroCard from '../features/profile/components/ProfileHeroCard';
+import ProfileOverviewSection from '../features/profile/components/ProfileOverviewSection';
 import SecurityTab from '../features/profile/components/tabs/SecurityTab';
 import EmployeesTab from '../features/profile/components/tabs/EmployeesTab';
 import CompanyTab from '../features/profile/components/tabs/CompanyTab';
 
 const TABS = [
-  { id: 'My Profile', label: 'My Profile', icon: UserIcon },
+  { id: 'Overview', label: 'Overview', icon: UserIcon },
   { id: 'Security', label: 'Security', icon: LockPasswordIcon },
-  { id: 'Employees', label: 'Employees', icon: UserMultipleIcon },
   { id: 'Company', label: 'Company', icon: Building03Icon },
+  { id: 'Employees', label: 'Employees', icon: UserMultipleIcon },
 ];
-
-const initials = (name) =>
-  name
-    ? name
-        .split(' ')
-        .slice(0, 2)
-        .map((w) => w[0])
-        .join('')
-        .toUpperCase()
-    : '?';
 
 export default function Profile() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const { toast } = useToast();
-  const [tab, setTab] = useState('My Profile');
+  const fileInputRef = useRef(null);
+  const objectUrlRef = useRef(null);
 
-  /* Profile state */
+  const [tab, setTab] = useState('Overview');
+  const [profileUser, setProfileUser] = useState(user || null);
+  const [company, setCompany] = useState(null);
+  const [loadingPage, setLoadingPage] = useState(true);
+
+  /* Forms state */
   const [profileForm, setProfileForm] = useState({
     name: user?.name || '',
     email: user?.email || '',
   });
-  const [pwForm, setPwForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
-  const [companyForm, setCompanyForm] = useState({ shopName: '', address: '', phone: '', email: '' });
+  const [pwForm, setPwForm] = useState({
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: '',
+  });
+  const [companyForm, setCompanyForm] = useState({
+    shopName: '',
+    shortcut: '',
+    ownerName: '',
+    address: '',
+    phone: '',
+    email: '',
+    businessDescription: '',
+  });
   const [logoFile, setLogoFile] = useState(null);
   const [logoUrl, setLogoUrl] = useState('');
 
-  /* Employee state */
+  /* Avatar management states */
+  const [cropOpen, setCropOpen] = useState(false);
+  const [cropSrc, setCropSrc] = useState('');
+  const [savingAvatar, setSavingAvatar] = useState(false);
+  const [viewPhotoOpen, setViewPhotoOpen] = useState(false);
+  const [confirmDeletePic, setConfirmDeletePic] = useState(false);
+
+  /* Employees state */
   const [employees, setEmployees] = useState([]);
   const [loadingEmp, setLoadingEmp] = useState(false);
   const [showAddEmp, setShowAddEmp] = useState(false);
@@ -53,13 +81,57 @@ export default function Profile() {
   const [savingEmp, setSavingEmp] = useState(false);
   const [saving, setSaving] = useState(false);
 
+  const isAdmin = (profileUser?.role || user?.role) === 'admin';
+  const avatarUrl = company?.ownerImage || '';
+
+  const revokeObjectUrl = useCallback(() => {
+    if (objectUrlRef.current) {
+      URL.revokeObjectURL(objectUrlRef.current);
+      objectUrlRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => () => revokeObjectUrl(), [revokeObjectUrl]);
+
+  const applyCompanyState = useCallback((res) => {
+    if (!res) return;
+    setCompany(res);
+    setCompanyForm({
+      shopName: res.shopName || '',
+      shortcut: res.shortcut || '',
+      ownerName: res.ownerName || '',
+      address: res.address || '',
+      phone: res.phone || '',
+      email: res.email || '',
+      businessDescription: res.businessDescription || '',
+    });
+    setLogoUrl(res.logo || '');
+  }, []);
+
+  const loadAll = useCallback(async () => {
+    setLoadingPage(true);
+    try {
+      const [profRes, compRes] = await Promise.allSettled([
+        service.getProfile?.(),
+        service.getCompany?.(),
+      ]);
+
+      if (profRes.status === 'fulfilled' && profRes.value) {
+        const u = profRes.value;
+        setProfileUser(u);
+        setProfileForm({ name: u.name || '', email: u.email || '' });
+      }
+      if (compRes.status === 'fulfilled' && compRes.value) {
+        applyCompanyState(compRes.value);
+      }
+    } finally {
+      setLoadingPage(false);
+    }
+  }, [applyCompanyState]);
+
   useEffect(() => {
-    if (!user) return;
-    const timer = setTimeout(() => {
-      setProfileForm({ name: user.name || '', email: user.email || '' });
-    }, 0);
-    return () => clearTimeout(timer);
-  }, [user]);
+    loadAll();
+  }, [loadAll]);
 
   const loadEmployees = useCallback(async () => {
     try {
@@ -74,33 +146,100 @@ export default function Profile() {
     }
   }, []);
 
-  const loadCompany = useCallback(async () => {
-    try {
-      const res = await service.getCompany?.();
-      if (res) {
-        setCompanyForm({
-          shopName: res.shopName || '',
-          address: res.address || '',
-          phone: res.phone || '',
-          email: res.email || '',
-        });
-        setLogoUrl(res.logo || '');
-      }
-    } catch {
-      // company endpoint optional
-    }
-  }, []);
-
   useEffect(() => {
     if (tab === 'Employees') loadEmployees();
-    if (tab === 'Company') loadCompany();
-  }, [tab, loadEmployees, loadCompany]);
+  }, [tab, loadEmployees]);
+
+  const triggerFilePicker = useCallback(() => {
+    fileInputRef.current?.click();
+  }, []);
+
+  const handleFileChosen = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please choose a valid image file (PNG, JPG, or WebP).');
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      toast.error('Image must be 8 MB or smaller.');
+      return;
+    }
+    revokeObjectUrl();
+    const url = URL.createObjectURL(file);
+    objectUrlRef.current = url;
+    setCropSrc(url);
+    setCropOpen(true);
+  };
+
+  const handleOpenCropExisting = () => {
+    if (!avatarUrl) return;
+    revokeObjectUrl();
+    setCropSrc(avatarUrl);
+    setCropOpen(true);
+  };
+
+  const handleCloseCrop = () => {
+    setCropOpen(false);
+    setCropSrc('');
+    revokeObjectUrl();
+  };
+
+  const handleConfirmCrop = async (croppedFile) => {
+    try {
+      setSavingAvatar(true);
+      const fd = new FormData();
+      fd.append('ownerImage', croppedFile);
+      const updated = await service.updateCompany(fd);
+      applyCompanyState(updated);
+      window.dispatchEvent(new Event('company-updated'));
+      handleCloseCrop();
+      toast.success('Profile picture updated!');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to upload profile picture');
+    } finally {
+      setSavingAvatar(false);
+    }
+  };
+
+  const handleDeletePhoto = async () => {
+    try {
+      setSavingAvatar(true);
+      const fd = new FormData();
+      fd.append('removeOwnerImage', 'true');
+      const updated = await service.updateCompany(fd);
+      applyCompanyState(updated);
+      window.dispatchEvent(new Event('company-updated'));
+      setConfirmDeletePic(false);
+      setViewPhotoOpen(false);
+      toast.success('Profile picture removed.');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to delete profile picture');
+    } finally {
+      setSavingAvatar(false);
+    }
+  };
 
   const saveProfile = async (e) => {
     e.preventDefault();
     try {
       setSaving(true);
-      await service.updateProfile?.(profileForm);
+      const updated = await service.updateProfile?.(profileForm);
+      if (updated) {
+        setProfileUser(updated);
+        try {
+          const cached = JSON.parse(localStorage.getItem('kap_user') || 'null');
+          if (cached) {
+            localStorage.setItem(
+              'kap_user',
+              JSON.stringify({ ...cached, name: updated.name, email: updated.email })
+            );
+          }
+        } catch {
+          // ignore storage errors
+        }
+      }
       toast.success('Profile updated successfully!');
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to update profile');
@@ -137,15 +276,18 @@ export default function Profile() {
       setSaving(true);
       const fd = new FormData();
       fd.append('shopName', companyForm.shopName);
+      fd.append('shortcut', companyForm.shortcut);
+      fd.append('ownerName', companyForm.ownerName);
       fd.append('phone', companyForm.phone);
       fd.append('email', companyForm.email);
       fd.append('address', companyForm.address);
+      fd.append('businessDescription', companyForm.businessDescription);
       if (logoFile) fd.append('logo', logoFile);
-      await service.updateCompany?.(fd);
+      const updated = await service.updateCompany?.(fd);
+      applyCompanyState(updated);
       toast.success('Company details updated!');
       window.dispatchEvent(new Event('company-updated'));
       setLogoFile(null);
-      await loadCompany();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to save');
     } finally {
@@ -179,41 +321,94 @@ export default function Profile() {
     }
   };
 
-  usePageHeader({ title: 'Profile' });
+  usePageHeader({
+    title: 'Profile',
+    onRefresh: loadAll,
+    refreshing: loadingPage,
+    primaryAction: isAdmin
+      ? {
+          label: avatarUrl ? 'Change Photo' : 'Set Photo',
+          shortLabel: 'Photo',
+          icon: Camera01Icon,
+          onClick: triggerFilePicker,
+        }
+      : null,
+  });
 
-  const visibleTabs = TABS.filter((t) => user?.role === 'admin' || t.id !== 'Employees');
+  const visibleTabs = TABS.filter((t) => isAdmin || (t.id !== 'Employees' && t.id !== 'Company'));
+  const displayUser = profileUser || user;
+
+  if (loadingPage && !company && !profileUser) {
+    return (
+      <ContentArea>
+        <FullPageLoader label="Loading profile..." />
+      </ContentArea>
+    );
+  }
 
   return (
     <ContentArea>
-      {/* Identity Banner */}
-      <Card noPadding className="overflow-hidden">
-        <div className="bg-gradient-to-r from-[#0B4D94] to-[#083B74] px-6 py-6 max-md:px-4 max-md:py-5 text-white">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-4 min-w-0">
-              <div className="flex items-center justify-center size-16 rounded-3xl bg-white/15 border border-white/25 text-xl font-bold shrink-0">
-                {initials(user?.name || '')}
-              </div>
-              <div className="min-w-0">
-                <h2 className="text-h5 font-bold text-white truncate">{user?.name || 'User'}</h2>
-                <p className="text-caption text-white/80 truncate mt-0.5">{user?.email}</p>
-              </div>
-            </div>
-            <Label variant="blue">{user?.role || 'user'}</Label>
-          </div>
-        </div>
-      </Card>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        onChange={handleFileChosen}
+        className="hidden"
+        aria-label="Choose profile picture file"
+      />
+
+      {/* Full-View Identity Hero + Photo Controls */}
+      <ProfileHeroCard
+        user={displayUser}
+        company={company}
+        avatarUrl={avatarUrl}
+        isAdmin={isAdmin}
+        savingAvatar={savingAvatar}
+        onUploadClick={triggerFilePicker}
+        onCropClick={handleOpenCropExisting}
+        onViewPhotoClick={() => setViewPhotoOpen(true)}
+        onDeletePhotoClick={() => setConfirmDeletePic(true)}
+      />
 
       <ResponsiveTabs items={visibleTabs} value={tab} onChange={setTab} />
 
-      {tab === 'My Profile' && (
-        <ProfileDetailsTab form={profileForm} onChange={setProfileForm} saving={saving} onSubmit={saveProfile} />
+      {tab === 'Overview' && (
+        <ProfileOverviewSection
+          user={displayUser}
+          company={company}
+          avatarUrl={avatarUrl}
+          isAdmin={isAdmin}
+          profileForm={profileForm}
+          onChangeProfileForm={setProfileForm}
+          savingProfile={saving}
+          savingAvatar={savingAvatar}
+          onSaveProfile={saveProfile}
+          onUploadPhoto={triggerFilePicker}
+          onCropPhoto={handleOpenCropExisting}
+          onDeletePhoto={() => setConfirmDeletePic(true)}
+          onViewPhoto={() => setViewPhotoOpen(true)}
+          onSwitchTab={setTab}
+          onOpenSettings={() => navigate('/settings')}
+        />
       )}
 
       {tab === 'Security' && (
         <SecurityTab pwForm={pwForm} onChangePw={setPwForm} saving={saving} onSubmit={changePassword} />
       )}
 
-      {tab === 'Employees' && (
+      {tab === 'Company' && isAdmin && (
+        <CompanyTab
+          form={companyForm}
+          onChange={setCompanyForm}
+          logoFile={logoFile}
+          logoUrl={logoUrl}
+          onSelectLogo={setLogoFile}
+          saving={saving}
+          onSubmit={saveCompany}
+        />
+      )}
+
+      {tab === 'Employees' && isAdmin && (
         <EmployeesTab
           employees={employees}
           loading={loadingEmp}
@@ -228,17 +423,72 @@ export default function Profile() {
         />
       )}
 
-      {tab === 'Company' && (
-        <CompanyTab
-          form={companyForm}
-          onChange={setCompanyForm}
-          logoFile={logoFile}
-          logoUrl={logoUrl}
-          onSelectLogo={setLogoFile}
-          saving={saving}
-          onSubmit={saveCompany}
-        />
-      )}
+      {/* Interactive Crop Modal */}
+      <AvatarCropModal
+        open={cropOpen}
+        imageSrc={cropSrc}
+        onClose={handleCloseCrop}
+        onConfirm={handleConfirmCrop}
+        saving={savingAvatar}
+      />
+
+      {/* Full-Resolution Photo Lightbox */}
+      <CenteredModal
+        open={viewPhotoOpen && Boolean(avatarUrl)}
+        onClose={() => setViewPhotoOpen(false)}
+        title={displayUser?.name || company?.ownerName || 'Profile Picture'}
+        subtitle="Full resolution portrait"
+        maxWidth="max-w-lg"
+        footer={
+          isAdmin ? (
+            <>
+              <Button variant="stroke" size="sm" icon={CropIcon} onClick={() => {
+                setViewPhotoOpen(false);
+                handleOpenCropExisting();
+              }}>
+                Crop Photo
+              </Button>
+              <Button variant="primary" size="sm" icon={Camera01Icon} onClick={() => {
+                setViewPhotoOpen(false);
+                triggerFilePicker();
+              }}>
+                Change Photo
+              </Button>
+              <Button variant="danger" size="sm" icon={Delete02Icon} onClick={() => {
+                setViewPhotoOpen(false);
+                setConfirmDeletePic(true);
+              }}>
+                Delete
+              </Button>
+            </>
+          ) : (
+            <Button variant="stroke" onClick={() => setViewPhotoOpen(false)}>
+              Close
+            </Button>
+          )
+        }
+      >
+        <div className="flex items-center justify-center rounded-3xl overflow-hidden bg-b-surface1 border border-s-subtle">
+          <img
+            src={avatarUrl}
+            alt="Full profile picture"
+            className="max-h-[60dvh] w-full object-contain"
+          />
+        </div>
+      </CenteredModal>
+
+      {/* Delete Profile Picture Confirmation */}
+      <ConfirmModal
+        open={confirmDeletePic}
+        onClose={() => setConfirmDeletePic(false)}
+        onConfirm={handleDeletePhoto}
+        title="Delete Profile Picture?"
+        subtitle={displayUser?.name || company?.ownerName}
+        message="This will remove the profile photo from your header, mobile bar, profile page, and public company page."
+        confirmLabel="Delete Picture"
+        variant="danger"
+        loading={savingAvatar}
+      />
     </ContentArea>
   );
 }

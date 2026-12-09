@@ -14,27 +14,31 @@ export default function SecurityTab({ pwForm, onChangePw, saving, onSubmit }) {
       icon={LockPasswordIcon}
     >
       <div className="space-y-6">
-        <form onSubmit={onSubmit} className="space-y-4 max-w-md">
-          {[
-            { key: 'currentPassword', label: 'Current Password' },
-            { key: 'newPassword', label: 'New Password' },
-            { key: 'confirmPassword', label: 'Confirm New Password' },
-          ].map((f) => (
-            <Field
-              key={f.key}
-              label={f.label}
-              type="password"
-              icon={LockPasswordIcon}
-              value={pwForm[f.key]}
-              onChange={(e) => onChangePw((p) => ({ ...p, [f.key]: e.target.value }))}
-              placeholder="••••••••"
-              disabled={saving}
-            />
-          ))}
+        <form onSubmit={onSubmit} className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {[
+              { key: 'currentPassword', label: 'Current Password' },
+              { key: 'newPassword', label: 'New Password' },
+              { key: 'confirmPassword', label: 'Confirm New Password' },
+            ].map((f) => (
+              <Field
+                key={f.key}
+                label={f.label}
+                type="password"
+                icon={LockPasswordIcon}
+                value={pwForm[f.key]}
+                onChange={(e) => onChangePw((p) => ({ ...p, [f.key]: e.target.value }))}
+                placeholder="••••••••"
+                disabled={saving}
+              />
+            ))}
+          </div>
 
-          <Button type="submit" variant="primary" loading={saving} disabled={saving}>
-            {saving ? 'Updating...' : 'Update Password'}
-          </Button>
+          <div className="flex justify-end">
+            <Button type="submit" variant="primary" loading={saving} disabled={saving}>
+              {saving ? 'Updating...' : 'Update Password'}
+            </Button>
+          </div>
         </form>
 
         <div className="pt-5 border-t border-s-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-4">

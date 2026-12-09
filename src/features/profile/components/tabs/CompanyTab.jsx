@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Building03Icon, Call02Icon, Location01Icon, Mail01Icon } from '@hugeicons/core-free-icons';
+import { Building03Icon, Call02Icon, Location01Icon, Mail01Icon, UserIcon } from '@hugeicons/core-free-icons';
 import { Button, Card, Field } from '../../../../components/ui';
 
 /**
@@ -22,47 +22,74 @@ export default function CompanyTab({
   return (
     <Card
       title="Company Details"
-      subtitle="Displayed on invoices, customer statements, and sidebar branding"
+      subtitle="Displayed on invoices, customer statements, public landing page, and sidebar branding"
       icon={Building03Icon}
     >
-      <form onSubmit={onSubmit} className="space-y-4 max-w-md">
-        <Field
-          label="Company Name"
-          icon={Building03Icon}
-          value={form.shopName || ''}
-          onChange={(e) => onChange((p) => ({ ...p, shopName: e.target.value }))}
-          disabled={saving}
-        />
+      <form onSubmit={onSubmit} className="space-y-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Field
+            label="Company Name"
+            icon={Building03Icon}
+            value={form.shopName || ''}
+            onChange={(e) => onChange((p) => ({ ...p, shopName: e.target.value }))}
+            disabled={saving}
+          />
+
+          <Field
+            label="Short Code (Shortcut)"
+            value={form.shortcut || ''}
+            onChange={(e) => onChange((p) => ({ ...p, shortcut: e.target.value }))}
+            placeholder="e.g. KAP"
+            disabled={saving}
+          />
+
+          <Field
+            label="Owner / Proprietor Name"
+            icon={UserIcon}
+            value={form.ownerName || ''}
+            onChange={(e) => onChange((p) => ({ ...p, ownerName: e.target.value }))}
+            disabled={saving}
+          />
+
+          <Field
+            label="Phone"
+            type="tel"
+            icon={Call02Icon}
+            value={form.phone || ''}
+            onChange={(e) => onChange((p) => ({ ...p, phone: e.target.value }))}
+            disabled={saving}
+          />
+
+          <Field
+            label="Email"
+            type="email"
+            icon={Mail01Icon}
+            value={form.email || ''}
+            onChange={(e) => onChange((p) => ({ ...p, email: e.target.value }))}
+            disabled={saving}
+          />
+
+          <Field
+            label="Address"
+            icon={Location01Icon}
+            value={form.address || ''}
+            onChange={(e) => onChange((p) => ({ ...p, address: e.target.value }))}
+            disabled={saving}
+          />
+        </div>
 
         <Field
-          label="Phone"
-          type="tel"
-          icon={Call02Icon}
-          value={form.phone || ''}
-          onChange={(e) => onChange((p) => ({ ...p, phone: e.target.value }))}
-          disabled={saving}
-        />
-
-        <Field
-          label="Email"
-          type="email"
-          icon={Mail01Icon}
-          value={form.email || ''}
-          onChange={(e) => onChange((p) => ({ ...p, email: e.target.value }))}
-          disabled={saving}
-        />
-
-        <Field
-          label="Address"
-          icon={Location01Icon}
-          value={form.address || ''}
-          onChange={(e) => onChange((p) => ({ ...p, address: e.target.value }))}
+          label="Business Description"
+          textarea
+          value={form.businessDescription || ''}
+          onChange={(e) => onChange((p) => ({ ...p, businessDescription: e.target.value }))}
+          placeholder="Short summary of your products and services..."
           disabled={saving}
         />
 
         <div>
           <label className="flex items-center mb-2 text-button text-t-primary">Company Logo</label>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
             <div className="size-16 rounded-2xl overflow-hidden bg-b-surface1 border border-s-subtle flex items-center justify-center shrink-0">
               {previewSrc ? (
                 <img src={previewSrc} alt="Company logo preview" className="w-full h-full object-contain" />
@@ -70,7 +97,7 @@ export default function CompanyTab({
                 <span className="text-caption text-t-tertiary">No Logo</span>
               )}
             </div>
-            <div className="flex-1 min-w-0">
+            <div className="flex-1 min-w-[220px]">
               <input
                 type="file"
                 accept="image/*"
@@ -87,9 +114,11 @@ export default function CompanyTab({
           </div>
         </div>
 
-        <Button type="submit" variant="primary" loading={saving} disabled={saving}>
-          {saving ? 'Saving...' : 'Save Company Details'}
-        </Button>
+        <div className="flex justify-end">
+          <Button type="submit" variant="primary" loading={saving} disabled={saving}>
+            {saving ? 'Saving...' : 'Save Company Details'}
+          </Button>
+        </div>
       </form>
     </Card>
   );

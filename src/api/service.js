@@ -293,7 +293,11 @@ const service = {
   },
 
   updateCompany: async (formData) => {
-    const res = await api.put(routes.profile.company, formData);
+    const config =
+      formData instanceof FormData
+        ? { headers: { 'Content-Type': 'multipart/form-data' } }
+        : undefined;
+    const res = await api.put(routes.profile.company, formData, config);
     return res.data;
   },
 

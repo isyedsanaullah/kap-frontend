@@ -27,7 +27,8 @@ export default function MobileBottomBar({
   onToggleProfile,
 }) {
   const [keyboardOpen, setKeyboardOpen] = useState(false);
-  const [imgFailed, setImgFailed] = useState(false);
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState(null);
+  const showAvatarImg = Boolean(avatarUrl) && failedAvatarUrl !== avatarUrl;
 
   useEffect(() => {
     const vv = window.visualViewport;
@@ -177,12 +178,12 @@ export default function MobileBottomBar({
           style={{ background: 'var(--accent, var(--primary-01))' }}
         >
           <span className="flex size-full items-center justify-center overflow-hidden rounded-full bg-b-surface2 border border-b-surface2">
-            {avatarUrl && !imgFailed ? (
+            {showAvatarImg ? (
               <img
                 src={avatarUrl}
                 alt="Account avatar"
                 className="size-full object-cover"
-                onError={() => setImgFailed(true)}
+                onError={() => setFailedAvatarUrl(avatarUrl)}
               />
             ) : (
               <span

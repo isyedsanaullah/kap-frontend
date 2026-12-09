@@ -42,7 +42,8 @@ export default function Header({
   const { isOnline, isSyncing, lastSyncedAt, pendingCount } = usePWASync();
   const headerConfig = useHeaderConfig();
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
-  const [imgFailed, setImgFailed] = useState(false);
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState(null);
+  const showAvatarImg = Boolean(avatarUrl) && failedAvatarUrl !== avatarUrl;
 
   const initials = user?.name
     ? user.name
@@ -92,12 +93,12 @@ export default function Header({
         style={{ background: 'var(--accent, var(--primary-01))' }}
       >
         <div className="flex h-full w-full items-center justify-center overflow-hidden rounded-full bg-b-surface2 border-2 border-b-surface2">
-          {avatarUrl && !imgFailed ? (
+          {showAvatarImg ? (
             <img
               src={avatarUrl}
               alt={user?.name || 'Owner profile'}
               className="size-full object-cover"
-              onError={() => setImgFailed(true)}
+              onError={() => setFailedAvatarUrl(avatarUrl)}
             />
           ) : (
             <span
