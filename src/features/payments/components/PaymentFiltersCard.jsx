@@ -1,4 +1,4 @@
-import { Calendar03Icon, Clock01Icon, FilterHorizontalIcon } from '@hugeicons/core-free-icons';
+import { Calendar03Icon, Clock01Icon } from '@hugeicons/core-free-icons';
 import { Button, Card, Label, Select } from '../../../components/ui';
 import { SegmentedControl } from '../../../components/shared/SegmentedControl';
 import { HugeIcon } from '../../../components/icons/HugeIcon';
@@ -31,22 +31,21 @@ export default function PaymentFiltersCard({
     selectedYear === prevDate.getFullYear() && selectedMonth === prevDate.getMonth();
 
   return (
-    <Card
-      title="Payment Date Filter"
-      subtitle="Choose between rolling N months or a specific calendar month"
-      icon={FilterHorizontalIcon}
-      headContent={
-        <SegmentedControl
-          value={filterMode}
-          onChange={onChangeMode}
-          items={[
-            { id: 'lastN', label: 'Last N Months', icon: Clock01Icon },
-            { id: 'specificMonth', label: 'Specific Month', icon: Calendar03Icon },
-          ]}
-        />
-      }
-    >
+    <Card>
       <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <SegmentedControl
+            value={filterMode}
+            onChange={onChangeMode}
+            items={[
+              { id: 'lastN', label: 'Last N Months', icon: Clock01Icon },
+              { id: 'specificMonth', label: 'Specific Month', icon: Calendar03Icon },
+            ]}
+          />
+          <span className="text-caption text-t-tertiary">
+            Calculated from today back to selected month
+          </span>
+        </div>
         {filterMode === 'lastN' ? (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">

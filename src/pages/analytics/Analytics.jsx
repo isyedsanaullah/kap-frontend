@@ -6,13 +6,13 @@ import {
   Invoice01Icon,
   MoneyReceive01Icon,
   PackageIcon,
-  RefreshIcon,
   UserGroupIcon,
   Wallet01Icon,
 } from '@hugeicons/core-free-icons';
 import service from '../../api/service';
-import ContentArea, { PageHeader } from '../../components/layout/ContentArea';
-import { Button, Card, Label } from '../../components/ui';
+import ContentArea from '../../components/layout/ContentArea';
+import { usePageHeader } from '../../context/headerContext';
+import { Card, Label } from '../../components/ui';
 import {
   AllocationDonutChart,
   ComparisonBarChart,
@@ -104,7 +104,6 @@ export default function Analytics() {
     .slice(0, 8);
 
   const maxDue = topDue[0]?.dueRemainings || 1;
-  const activeRangeLabel = RANGES.find((r) => r.value === range)?.label || '';
 
   const primaryKpis = [
     {
@@ -194,32 +193,22 @@ export default function Analytics() {
     },
   ];
 
+  usePageHeader({
+    title: 'Analytics',
+    onRefresh: fetchAll,
+    refreshing: loading,
+  });
+
   return (
     <ContentArea>
-      <PageHeader
-        title="Analytics"
-        subtitle={`${activeRangeLabel} • business performance & collections overview`}
-        actions={
-          <div className="flex flex-wrap items-center gap-2.5 max-w-full">
-            <SegmentedControl
-              items={RANGES}
-              value={range}
-              onChange={setRange}
-              className="max-w-full"
-            />
-            <Button
-              type="button"
-              variant="stroke"
-              size="sm"
-              icon={RefreshIcon}
-              loading={loading}
-              onClick={fetchAll}
-            >
-              <span className="max-sm:hidden">Refresh</span>
-            </Button>
-          </div>
-        }
-      />
+      <div className="flex justify-end">
+        <SegmentedControl
+          items={RANGES}
+          value={range}
+          onChange={setRange}
+          className="max-w-full"
+        />
+      </div>
 
       {loading ? (
         <FullPageLoader label="Loading analytics data..." />

@@ -4,14 +4,15 @@ import { useLocation, useSearchParams } from 'react-router-dom';
 import {
   Add01Icon,
   CreditCardIcon,
-  Download04Icon,
   File02Icon,
+  FileSpreadsheetIcon,
   MoneyReceive01Icon,
   Pdf01Icon,
   Wallet01Icon,
 } from '@hugeicons/core-free-icons';
 import service from '../api/service';
-import ContentArea, { PageHeader } from '../components/layout/ContentArea';
+import ContentArea from '../components/layout/ContentArea';
+import { usePageHeader } from '../context/headerContext';
 import { Button, Card, Label } from '../components/ui';
 import { AlertBox } from '../components/shared/AlertBox';
 import { EmptyState } from '../components/shared/EmptyState';
@@ -403,66 +404,64 @@ export default function PaymentHistory() {
     },
   ];
 
+  const exportDisabled = loading || groups.length === 0;
+  const exportOptions =
+    totalPages > 1
+      ? [
+          {
+            label: `Export Page ${safeCurrentPage} (PDF)`,
+            icon: Pdf01Icon,
+            onClick: () => handleExportPDF('page'),
+            loading: exportingPdf,
+            disabled: exportDisabled,
+          },
+          {
+            label: `Export All ${totalItems} (PDF)`,
+            icon: Pdf01Icon,
+            onClick: () => handleExportPDF('all'),
+            loading: exportingPdf,
+            disabled: exportDisabled,
+          },
+          {
+            label: 'Export as Excel',
+            icon: FileSpreadsheetIcon,
+            onClick: handleExportExcel,
+            loading: exportingExcel,
+            disabled: exportDisabled,
+          },
+        ]
+      : [
+          {
+            label: 'Export as PDF',
+            icon: Pdf01Icon,
+            onClick: () => handleExportPDF('all'),
+            loading: exportingPdf,
+            disabled: exportDisabled,
+          },
+          {
+            label: 'Export as Excel',
+            icon: FileSpreadsheetIcon,
+            onClick: handleExportExcel,
+            loading: exportingExcel,
+            disabled: exportDisabled,
+          },
+        ];
+
+  usePageHeader({
+    title: 'Payment History',
+    onRefresh: fetchPayments,
+    refreshing: loading,
+    exportOptions,
+    primaryAction: {
+      label: 'Receive Payment',
+      shortLabel: 'Receive',
+      icon: Add01Icon,
+      onClick: () => setShowReceiveModal(true),
+    },
+  });
+
   return (
     <ContentArea>
-      <PageHeader
-        title="Payment History"
-        subtitle="Track and reconcile all received payments (25 per page)"
-        actions={
-          <>
-            {totalPages > 1 ? (
-              <>
-                <Button
-                  variant="stroke"
-                  size="sm"
-                  icon={Pdf01Icon}
-                  loading={exportingPdf}
-                  disabled={exportingPdf || loading || groups.length === 0}
-                  onClick={() => handleExportPDF('page')}
-                >
-                  Page {safeCurrentPage} PDF
-                </Button>
-                <Button
-                  variant="stroke"
-                  size="sm"
-                  icon={Pdf01Icon}
-                  disabled={exportingPdf || loading || groups.length === 0}
-                  onClick={() => handleExportPDF('all')}
-                >
-                  All ({totalItems})
-                </Button>
-              </>
-            ) : (
-              <Button
-                variant="stroke"
-                size="sm"
-                icon={Pdf01Icon}
-                loading={exportingPdf}
-                disabled={exportingPdf || loading || groups.length === 0}
-                onClick={() => handleExportPDF('all')}
-              >
-                Export PDF
-              </Button>
-            )}
-
-            <Button
-              variant="stroke"
-              size="sm"
-              icon={Download04Icon}
-              loading={exportingExcel}
-              disabled={exportingExcel || loading || groups.length === 0}
-              onClick={handleExportExcel}
-            >
-              Export Excel
-            </Button>
-
-            <Button variant="primary" size="sm" icon={Add01Icon} onClick={() => setShowReceiveModal(true)}>
-              Receive Payment
-            </Button>
-          </>
-        }
-      />
-
       {error && (
         <AlertBox
           variant="danger"

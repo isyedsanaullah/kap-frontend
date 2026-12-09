@@ -1,5 +1,5 @@
 // src/pages/sales/SaleDetail.jsx
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowRight01Icon,
@@ -14,7 +14,8 @@ import {
 } from '@hugeicons/core-free-icons';
 import service from '../../api/service';
 import api from '../../api/api';
-import ContentArea, { PageHeader } from '../../components/layout/ContentArea';
+import ContentArea from '../../components/layout/ContentArea';
+import { usePageHeader } from '../../context/headerContext';
 import { Button, Card, ConfirmModal, Label } from '../../components/ui';
 import { DataTable } from '../../components/shared/DataTable';
 import { EmptyState } from '../../components/shared/EmptyState';
@@ -37,20 +38,21 @@ export default function SaleDetail() {
   const [deleting, setDeleting] = useState(false);
   const [downloading, setDownloading] = useState(false);
 
-  useEffect(() => {
-    const load = async () => {
-      try {
-        setLoading(true);
-        const data = await service.getSaleById(id);
-        setSale(data);
-      } catch (err) {
-        setError(err.response?.data?.message || 'Failed to load sale');
-      } finally {
-        setLoading(false);
-      }
-    };
-    load();
+  const load = useCallback(async () => {
+    try {
+      setLoading(true);
+      const data = await service.getSaleById(id);
+      setSale(data);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to load sale');
+    } finally {
+      setLoading(false);
+    }
   }, [id]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const handleDelete = async () => {
     try {
@@ -85,12 +87,47 @@ export default function SaleDetail() {
     }
   };
 
+  const invoiceNo = sale?._id ? `INV-${sale._id.toString().slice(-6).toUpperCase()}` : '';
+
+  const deleteHeaderBtn = useMemo(() => {
+    if (!sale) return null;
+    return (
+      <Button
+        variant="danger"
+        size="sm"
+        icon={Delete02Icon}
+        loading={deleting}
+        onClick={() => setConfirmDelete(true)}
+      >
+        <span className="max-sm:hidden">Delete</span>
+      </Button>
+    );
+  }, [sale, deleting]);
+
+  usePageHeader({
+    title: invoiceNo ? `Sale ${invoiceNo}` : 'Sale Detail',
+    backTo: '/sales',
+    onRefresh: load,
+    refreshing: loading,
+    exportOptions: sale
+      ? [{ label: 'Export as PDF', icon: Pdf01Icon, onClick: handleDownloadInvoice, loading: downloading }]
+      : [],
+    primaryAction: sale
+      ? {
+          label: 'Edit Sale',
+          shortLabel: 'Edit',
+          icon: PencilEdit02Icon,
+          onClick: () => navigate(`/sales/${id}/edit`),
+        }
+      : null,
+    extraActions: deleteHeaderBtn,
+  });
+
   if (loading) return <FullPageLoader label="Loading sale invoice..." />;
 
   if (error || !sale) {
     return (
       <ContentArea>
-        <PageHeader breadcrumbs={[{ label: 'Sales', href: '/sales' }, { label: 'Not Found' }]} onNavigate={navigate} />
         <Card>
           <EmptyState
             icon={Invoice01Icon}
@@ -108,7 +145,6 @@ export default function SaleDetail() {
   const paidAmount = Number(sale.paidAmount || 0);
   const dueAmount = Math.max(totalAmount - paidAmount, 0);
   const isPaid = dueAmount === 0;
-  const invoiceNo = `INV-${sale._id?.toString().slice(-6).toUpperCase()}`;
   const statusLabel = isPaid ? 'Fully Paid' : dueAmount < totalAmount ? 'Partial' : 'Unpaid';
   const statusVariant = isPaid ? 'green' : dueAmount < totalAmount ? 'yellow' : 'red';
 
@@ -145,43 +181,6 @@ export default function SaleDetail() {
   return (
     <>
       <ContentArea>
-        <PageHeader
-          breadcrumbs={[{ label: 'Sales', href: '/sales' }, { label: invoiceNo }]}
-          title="Sale Detail"
-          subtitle={`${invoiceNo} • ${fmtDate(sale.createdAt)}`}
-          onNavigate={navigate}
-          actions={
-            <>
-              <Button
-                variant="stroke"
-                size="sm"
-                icon={Pdf01Icon}
-                loading={downloading}
-                onClick={handleDownloadInvoice}
-              >
-                {downloading ? 'Generating...' : 'Download Invoice'}
-              </Button>
-              <Button
-                variant="primary"
-                size="sm"
-                icon={PencilEdit02Icon}
-                onClick={() => navigate(`/sales/${id}/edit`)}
-              >
-                Update Sale
-              </Button>
-              <Button
-                variant="danger"
-                size="sm"
-                icon={Delete02Icon}
-                loading={deleting}
-                onClick={() => setConfirmDelete(true)}
-              >
-                Delete Sale
-              </Button>
-            </>
-          }
-        />
-
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
           {/* Left: Customer + Products */}
           <div className="lg:col-span-2 space-y-5">

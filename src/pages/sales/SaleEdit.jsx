@@ -2,7 +2,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import service from '../../api/service';
-import ContentArea, { PageHeader } from '../../components/layout/ContentArea';
+import ContentArea from '../../components/layout/ContentArea';
+import { usePageHeader } from '../../context/headerContext';
 import { Button } from '../../components/ui';
 import { AlertBox } from '../../components/shared/AlertBox';
 import { useToast } from '../../components/shared/toastContext';
@@ -178,24 +179,13 @@ export default function SaleEdit() {
 
   const canSubmit = Boolean(selectedCustomer) && Boolean(myProducts.length || customProducts.length) && !loading;
 
+  usePageHeader({
+    title: isEdit ? 'Edit Sale' : 'Create Sale',
+    backTo: isEdit ? `/sales/${id}` : '/sales',
+  });
+
   return (
     <ContentArea>
-      <PageHeader
-        breadcrumbs={
-          isEdit
-            ? [{ label: 'Sales', href: '/sales' }, { label: `Sale`, href: `/sales/${id}` }, { label: 'Edit' }]
-            : [{ label: 'Sales', href: '/sales' }, { label: 'New Sale' }]
-        }
-        title={isEdit ? 'Edit Sale' : 'Create New Sale'}
-        subtitle="Select customer, add inventory or custom items, and record payment"
-        onNavigate={navigate}
-        actions={
-          <Button variant="stroke" size="sm" onClick={() => navigate('/sales')}>
-            Back to Sales
-          </Button>
-        }
-      />
-
       {error && (
         <AlertBox
           variant="danger"

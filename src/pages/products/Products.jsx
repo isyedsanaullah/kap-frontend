@@ -5,13 +5,15 @@ import {
   Add01Icon,
   ArrowRight01Icon,
   DashboardSquare01Icon,
-  Download04Icon,
+  FileSpreadsheetIcon,
   Menu01Icon,
   PackageIcon,
+  Pdf01Icon,
 } from '@hugeicons/core-free-icons';
 import ProductCard from './ProductCard';
 import service from '../../api/service.js';
-import ContentArea, { PageHeader } from '../../components/layout/ContentArea';
+import ContentArea from '../../components/layout/ContentArea';
+import { usePageHeader } from '../../context/headerContext';
 import { Button, Card, Label, SkeletonCard } from '../../components/ui';
 import { AlertBox } from '../../components/shared/AlertBox';
 import { DataTable } from '../../components/shared/DataTable';
@@ -42,6 +44,7 @@ const Products = () => {
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [exporting, setExporting] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
   const [error, setError] = useState(null);
   const [search, setSearch] = useState('');
   const [stockFilter, setStockFilter] = useState('all'); // all | low | out
@@ -128,6 +131,43 @@ const Products = () => {
     }
   };
 
+  const handleExportPdf = async () => {
+    try {
+      setExportingPdf(true);
+      const blob = await service.exportProductsPDF();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `products_${new Date().toISOString().split('T')[0]}.pdf`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      toast.success('Products PDF downloaded.');
+    } catch (err) {
+      console.error('Export PDF error:', err);
+      toast.error('Failed to export products PDF');
+    } finally {
+      setExportingPdf(false);
+    }
+  };
+
+  usePageHeader({
+    title: 'Products',
+    onRefresh: fetchProducts,
+    refreshing: loading,
+    exportOptions: [
+      { label: 'Export as PDF', icon: Pdf01Icon, onClick: handleExportPdf, loading: exportingPdf },
+      { label: 'Export as Excel', icon: FileSpreadsheetIcon, onClick: handleExport, loading: exporting },
+    ],
+    primaryAction: {
+      label: 'Add Product',
+      shortLabel: 'Add',
+      icon: Add01Icon,
+      onClick: () => navigate('/products/new'),
+    },
+  });
+
   const stockLabel = (stockVal) => {
     const s = Number(stockVal) || 0;
     if (s <= 0) return <Label variant="red">{s} out</Label>;
@@ -183,33 +223,6 @@ const Products = () => {
 
   return (
     <ContentArea>
-      <PageHeader
-        title="Product Inventory"
-        subtitle={loading ? 'Loading inventory...' : `${totalProducts} products • page ${safePage} of ${totalPages}`}
-        actions={
-          <>
-            <Button
-              variant="stroke"
-              size="sm"
-              icon={Download04Icon}
-              loading={exporting}
-              disabled={exporting}
-              onClick={handleExport}
-            >
-              {exporting ? 'Exporting...' : 'Export Excel'}
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              icon={Add01Icon}
-              onClick={() => navigate('/products/new')}
-            >
-              Add Product
-            </Button>
-          </>
-        }
-      />
-
       <FilterToolbar>
         <SearchBar
           value={search}

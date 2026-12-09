@@ -9,7 +9,8 @@ import {
   Wallet01Icon,
 } from '@hugeicons/core-free-icons';
 import service from '../../api/service';
-import ContentArea, { PageHeader } from '../../components/layout/ContentArea';
+import ContentArea from '../../components/layout/ContentArea';
+import { usePageHeader } from '../../context/headerContext';
 import { Button, Card, Label } from '../../components/ui';
 import { AlertBox } from '../../components/shared/AlertBox';
 import { ComparisonBarChart, TrendLineChart } from '../../components/shared/Charts';
@@ -140,39 +141,39 @@ export default function ProfitAnalytics() {
     },
   ];
 
+  usePageHeader({
+    title: 'Profit Analytics',
+    onRefresh: load,
+    refreshing: loading,
+  });
+
   return (
     <ContentArea>
-      <PageHeader
-        title="Profit Analytics"
-        subtitle="Detailed gross revenue, cost of goods, and margin breakdown"
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-2 px-3.5 h-10 rounded-full bg-b-surface2 border border-s-subtle">
-              <input
-                type="date"
-                aria-label="From date"
-                value={from}
-                onChange={(e) => setFrom(e.target.value)}
-                max={to}
-                className="text-caption bg-transparent text-t-primary focus:outline-none"
-              />
-              <span className="text-t-tertiary">→</span>
-              <input
-                type="date"
-                aria-label="To date"
-                value={to}
-                onChange={(e) => setTo(e.target.value)}
-                min={from}
-                max={today}
-                className="text-caption bg-transparent text-t-primary focus:outline-none"
-              />
-            </div>
-            <Button type="button" variant="primary" size="sm" icon={Calendar03Icon} onClick={load}>
-              Apply
-            </Button>
-          </div>
-        }
-      />
+      <div className="flex flex-wrap items-center justify-end gap-2">
+        <div className="flex items-center gap-2 px-3.5 h-10 rounded-full bg-b-surface2 border border-s-subtle">
+          <input
+            type="date"
+            aria-label="From date"
+            value={from}
+            onChange={(e) => setFrom(e.target.value)}
+            max={to}
+            className="text-caption bg-transparent text-t-primary focus:outline-none"
+          />
+          <span className="text-t-tertiary">→</span>
+          <input
+            type="date"
+            aria-label="To date"
+            value={to}
+            onChange={(e) => setTo(e.target.value)}
+            min={from}
+            max={today}
+            className="text-caption bg-transparent text-t-primary focus:outline-none"
+          />
+        </div>
+        <Button type="button" variant="primary" size="sm" icon={Calendar03Icon} onClick={load}>
+          Apply
+        </Button>
+      </div>
 
       {error && <AlertBox variant="danger" title="Analytics Error" description={error} />}
 

@@ -1,5 +1,5 @@
 // src/pages/DueReminders.jsx
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   AlertDiamondIcon,
@@ -7,11 +7,13 @@ import {
   Call02Icon,
   CheckmarkCircle02Icon,
   Invoice01Icon,
+  MoneyReceive01Icon,
   Wallet01Icon,
   WhatsappIcon,
 } from '@hugeicons/core-free-icons';
 import service from '../api/service';
-import ContentArea, { PageHeader } from '../components/layout/ContentArea';
+import ContentArea from '../components/layout/ContentArea';
+import { usePageHeader } from '../context/headerContext';
 import { Button, Card, Label, Select } from '../components/ui';
 import { AlertBox } from '../components/shared/AlertBox';
 import { DataTable } from '../components/shared/DataTable';
@@ -51,21 +53,34 @@ export default function DueReminders() {
   const [sortBy, setSortBy] = useState('overdue'); // overdue | amount | date
   const [currentPage, setCurrentPage] = useState(1);
 
-  useEffect(() => {
-    const load = async () => {
-      try {
-        setLoading(true);
-        const res = await service.getSales();
-        const list = Array.isArray(res) ? res : Array.isArray(res?.sales) ? res.sales : [];
-        setSales(list.filter((s) => Number(s.totalAmount) - Number(s.paidAmount) > 0));
-      } catch (err) {
-        setError(err.response?.data?.message || 'Failed to load due reminders');
-      } finally {
-        setLoading(false);
-      }
-    };
-    load();
+  const load = useCallback(async () => {
+    try {
+      setLoading(true);
+      const res = await service.getSales();
+      const list = Array.isArray(res) ? res : Array.isArray(res?.sales) ? res.sales : [];
+      setSales(list.filter((s) => Number(s.totalAmount) - Number(s.paidAmount) > 0));
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to load due reminders');
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  usePageHeader({
+    title: 'Due Reminders',
+    onRefresh: load,
+    refreshing: loading,
+    primaryAction: {
+      label: 'Receive Payment',
+      shortLabel: 'Receive',
+      icon: MoneyReceive01Icon,
+      onClick: () => navigate('/payment-history?receive=1'),
+    },
+  });
 
   const filtered = sales.filter((s) => {
     if (!search.trim()) return true;
@@ -210,11 +225,6 @@ export default function DueReminders() {
 
   return (
     <ContentArea>
-      <PageHeader
-        title="Due Reminders"
-        subtitle="Track pending invoices, prioritize overdue buyers, and send payment reminders"
-      />
-
       <StatStrip items={statItems} />
 
       <FilterToolbar>

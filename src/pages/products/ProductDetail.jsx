@@ -1,5 +1,5 @@
 // src/pages/products/ProductDetail.jsx
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   Add01Icon,
@@ -12,7 +12,8 @@ import {
 } from '@hugeicons/core-free-icons';
 import service from '../../api/service';
 import { useOffline } from '../../context/OfflineContext';
-import ContentArea, { PageHeader } from '../../components/layout/ContentArea';
+import ContentArea from '../../components/layout/ContentArea';
+import { usePageHeader } from '../../context/headerContext';
 import { Button, Card, ConfirmModal, Label } from '../../components/ui';
 import { AlertBox } from '../../components/shared/AlertBox';
 import { DataTable } from '../../components/shared/DataTable';
@@ -87,6 +88,47 @@ export default function ProductDetail() {
     }
   };
 
+  const extraHeaderActions = useMemo(() => {
+    if (!product) return null;
+    return (
+      <>
+        <Button
+          variant="stroke"
+          size="sm"
+          icon={PencilEdit02Icon}
+          onClick={() => navigate(`/products/${id}/edit`)}
+        >
+          <span className="max-sm:hidden">Edit</span>
+        </Button>
+        <Button
+          variant="danger"
+          size="sm"
+          icon={Delete02Icon}
+          loading={deleting}
+          onClick={() => setConfirmDelete(true)}
+        >
+          <span className="max-sm:hidden">Delete</span>
+        </Button>
+      </>
+    );
+  }, [product, id, deleting, navigate]);
+
+  usePageHeader({
+    title: product?.name || 'Product Detail',
+    backTo: '/products',
+    onRefresh: load,
+    refreshing: loading,
+    primaryAction: product
+      ? {
+          label: 'Add Stock',
+          shortLabel: 'Stock',
+          icon: Add01Icon,
+          onClick: () => setShowStock(true),
+        }
+      : null,
+    extraActions: extraHeaderActions,
+  });
+
   if (loading) {
     return <FullPageLoader label="Loading product details..." />;
   }
@@ -94,10 +136,6 @@ export default function ProductDetail() {
   if (error || !product) {
     return (
       <ContentArea>
-        <PageHeader
-          breadcrumbs={[{ label: 'Products', href: '/products' }, { label: 'Not Found' }]}
-          onNavigate={navigate}
-        />
         <Card>
           <EmptyState
             icon={PackageIcon}
@@ -177,37 +215,6 @@ export default function ProductDetail() {
   return (
     <>
       <ContentArea>
-        <PageHeader
-          breadcrumbs={[{ label: 'Products', href: '/products' }, { label: product.name }]}
-          title={product.name}
-          subtitle={[product.category, product.dimensions].filter(Boolean).join(' • ') || 'Inventory Item'}
-          onNavigate={navigate}
-          actions={
-            <>
-              <Button variant="primary" size="sm" icon={Add01Icon} onClick={() => setShowStock(true)}>
-                Add Stock
-              </Button>
-              <Button
-                variant="stroke"
-                size="sm"
-                icon={PencilEdit02Icon}
-                onClick={() => navigate(`/products/${id}/edit`)}
-              >
-                Edit
-              </Button>
-              <Button
-                variant="danger"
-                size="sm"
-                icon={Delete02Icon}
-                loading={deleting}
-                onClick={() => setConfirmDelete(true)}
-              >
-                Delete
-              </Button>
-            </>
-          }
-        />
-
         {/* Entity Banner */}
         <Card noPadding className="overflow-hidden">
           <div className="bg-gradient-to-r from-[#0B4D94] to-[#083B74] px-6 py-6 max-md:px-4 max-md:py-5 text-white">

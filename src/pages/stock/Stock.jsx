@@ -5,12 +5,14 @@ import {
   AlertCircleIcon,
   AlertDiamondIcon,
   Cancel01Icon,
+  FileSpreadsheetIcon,
   PackageIcon,
+  Pdf01Icon,
   Wallet01Icon,
 } from '@hugeicons/core-free-icons';
 import service from '../../api/service';
 import AddStockModal from '../products/AddStockModal';
-import { PageHeader } from '../../components/layout/ContentArea';
+import { usePageHeader } from '../../context/headerContext';
 import { Button, Card, Label } from '../../components/ui';
 import StatStrip from '../../components/shared/StatStrip';
 import SegmentedControl from '../../components/shared/SegmentedControl';
@@ -44,6 +46,8 @@ export default function Stock() {
   const [currentPage, setCurrentPage] = useState(1);
   const [selected, setSelected] = useState(null);
   const [showModal, setShowModal] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
+  const [exportingExcel, setExportingExcel] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -61,6 +65,42 @@ export default function Stock() {
   useEffect(() => {
     load();
   }, [load]);
+
+  const handleExportStock = async (type) => {
+    const setBusy = type === 'pdf' ? setExportingPdf : setExportingExcel;
+    try {
+      setBusy(true);
+      const blob = type === 'pdf' ? await service.exportProductsPDF() : await service.exportProductsExcel();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `stock_${new Date().toISOString().split('T')[0]}.${type === 'pdf' ? 'pdf' : 'xlsx'}`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err.response?.data?.message || `Failed to export ${type.toUpperCase()}`);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  usePageHeader({
+    title: 'Stock Alerts',
+    onRefresh: load,
+    refreshing: loading,
+    exportOptions: [
+      { label: 'Export as PDF', icon: Pdf01Icon, onClick: () => handleExportStock('pdf'), loading: exportingPdf },
+      { label: 'Export as Excel', icon: FileSpreadsheetIcon, onClick: () => handleExportStock('xlsx'), loading: exportingExcel },
+    ],
+    primaryAction: {
+      label: 'Add Product',
+      shortLabel: 'Add',
+      icon: Add01Icon,
+      onClick: () => navigate('/products/new'),
+    },
+  });
 
   const filtered = products.filter((p) => {
     const s = Number(p.stock) || 0;
@@ -166,16 +206,6 @@ export default function Stock() {
 
   return (
     <div className="space-y-5">
-      <PageHeader
-        title="Stock Management"
-        subtitle="Monitor zero, negative, and low inventory levels across your catalog"
-        actions={
-          <Button variant="primary" icon={Add01Icon} onClick={() => navigate('/products/new')}>
-            Add Product
-          </Button>
-        }
-      />
-
       <StatStrip
         items={[
           { label: 'Total Products', value: products.length, icon: PackageIcon, tone: 'brand' },

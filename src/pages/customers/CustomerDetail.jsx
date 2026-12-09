@@ -19,7 +19,8 @@ import {
   Wallet01Icon,
 } from '@hugeicons/core-free-icons';
 import service from '../../api/service';
-import ContentArea, { PageHeader } from '../../components/layout/ContentArea';
+import ContentArea from '../../components/layout/ContentArea';
+import { usePageHeader } from '../../context/headerContext';
 import { Button, Card, ConfirmModal, Label, SlideOverModal } from '../../components/ui';
 import { AlertBox } from '../../components/shared/AlertBox';
 import { DataTable } from '../../components/shared/DataTable';
@@ -155,6 +156,40 @@ export default function CustomerDetail() {
     [sales, page]
   );
 
+  const extraHeaderActions = useMemo(() => {
+    if (!customer) return null;
+    return (
+      <Button
+        variant="danger"
+        size="sm"
+        icon={Delete02Icon}
+        loading={deleting}
+        onClick={() => setConfirmDelete(true)}
+      >
+        <span className="max-sm:hidden">Delete</span>
+      </Button>
+    );
+  }, [customer, deleting]);
+
+  usePageHeader({
+    title: customer?.name || 'Customer Detail',
+    backTo: '/customers',
+    onRefresh: load,
+    refreshing: loading,
+    exportOptions: customer
+      ? [{ label: 'Export as PDF', icon: Pdf01Icon, onClick: () => setShowReport(true) }]
+      : [],
+    primaryAction: customer
+      ? {
+          label: 'Edit Customer',
+          shortLabel: 'Edit',
+          icon: PencilEdit02Icon,
+          onClick: handleOpenEdit,
+        }
+      : null,
+    extraActions: extraHeaderActions,
+  });
+
   if (loading) {
     return <FullPageLoader label="Loading customer profile..." />;
   }
@@ -162,10 +197,6 @@ export default function CustomerDetail() {
   if (error || !customer) {
     return (
       <ContentArea>
-        <PageHeader
-          breadcrumbs={[{ label: 'Customers', href: '/customers' }, { label: 'Not Found' }]}
-          onNavigate={navigate}
-        />
         <Card>
           <EmptyState
             icon={UserIcon}
@@ -274,32 +305,6 @@ export default function CustomerDetail() {
   return (
     <>
       <ContentArea>
-        <PageHeader
-          breadcrumbs={[{ label: 'Customers', href: '/customers' }, { label: customer.name }]}
-          title={customer.name}
-          subtitle={[customer.companyName, customer.phone].filter(Boolean).join(' • ') || 'Customer Profile'}
-          onNavigate={navigate}
-          actions={
-            <>
-              <Button variant="stroke" size="sm" icon={Pdf01Icon} onClick={() => setShowReport(true)}>
-                Report
-              </Button>
-              <Button variant="stroke" size="sm" icon={PencilEdit02Icon} onClick={handleOpenEdit}>
-                Edit
-              </Button>
-              <Button
-                variant="danger"
-                size="sm"
-                icon={Delete02Icon}
-                loading={deleting}
-                onClick={() => setConfirmDelete(true)}
-              >
-                Delete
-              </Button>
-            </>
-          }
-        />
-
         {/* Entity Banner */}
         <Card noPadding className="overflow-hidden">
           <div className="bg-gradient-to-r from-[#0B4D94] to-[#083B74] px-6 py-6 max-md:px-4 max-md:py-5 text-white">

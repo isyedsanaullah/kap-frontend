@@ -1,14 +1,14 @@
 // src/pages/Notifications.jsx
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   CheckmarkCircle02Icon,
   Delete02Icon,
   Notification03Icon,
-  RefreshIcon,
   Tick02Icon,
 } from '@hugeicons/core-free-icons';
 import service from '../api/service';
-import ContentArea, { PageHeader } from '../components/layout/ContentArea';
+import ContentArea from '../components/layout/ContentArea';
+import { usePageHeader } from '../context/headerContext';
 import { Button, Card, Label, Select } from '../components/ui';
 import { DataTable } from '../components/shared/DataTable';
 import { FilterToolbar } from '../components/shared/FilterToolbar';
@@ -87,7 +87,7 @@ export default function Notifications() {
     }
   };
 
-  const markAll = async () => {
+  const markAll = useCallback(async () => {
     try {
       await service.markAllNotificationsRead();
       setList((p) => p.map((n) => ({ ...n, isRead: true })));
@@ -95,7 +95,7 @@ export default function Notifications() {
     } catch {
       toast.error('Failed to mark all as read');
     }
-  };
+  }, [toast]);
 
   const del = async (id) => {
     try {
@@ -106,7 +106,7 @@ export default function Notifications() {
     }
   };
 
-  const clearRead = async () => {
+  const clearRead = useCallback(async () => {
     try {
       await service.deleteReadNotifications();
       setList((p) => p.filter((n) => !n.isRead));
@@ -114,7 +114,7 @@ export default function Notifications() {
     } catch {
       toast.error('Failed to clear read notifications');
     }
-  };
+  }, [toast]);
 
   const generate = async () => {
     setGen(true);
@@ -194,37 +194,40 @@ export default function Notifications() {
     },
   ];
 
+  const extraHeaderActions = useMemo(
+    () => (
+      <>
+        {unread > 0 && <Label variant="blue">{unread} unread</Label>}
+        {unread > 0 && (
+          <Button type="button" variant="stroke" size="sm" icon={CheckmarkCircle02Icon} onClick={markAll}>
+            <span className="max-sm:hidden">Mark all read</span>
+          </Button>
+        )}
+        <Button type="button" variant="stroke" size="sm" icon={Delete02Icon} onClick={clearRead}>
+          <span className="max-sm:hidden">Clear read</span>
+        </Button>
+      </>
+    ),
+    [unread, markAll, clearRead]
+  );
+
+  usePageHeader({
+    title: 'Notifications',
+    onRefresh: load,
+    refreshing: loading,
+    extraActions: extraHeaderActions,
+    primaryAction: {
+      label: 'Scan & Generate',
+      shortLabel: 'Generate',
+      icon: Notification03Icon,
+      onClick: generate,
+      loading: generating,
+      disabled: generating,
+    },
+  });
+
   return (
     <ContentArea>
-      <PageHeader
-        title="Notifications"
-        subtitle="System alerts, low-stock warnings, overdue notices, and audit updates"
-        actions={
-          <>
-            {unread > 0 && <Label variant="blue">{unread} unread</Label>}
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              icon={RefreshIcon}
-              loading={generating}
-              disabled={generating}
-              onClick={generate}
-            >
-              Scan & Generate
-            </Button>
-            {unread > 0 && (
-              <Button type="button" variant="stroke" size="sm" icon={CheckmarkCircle02Icon} onClick={markAll}>
-                Mark all read
-              </Button>
-            )}
-            <Button type="button" variant="stroke" size="sm" icon={Delete02Icon} onClick={clearRead}>
-              Clear read
-            </Button>
-          </>
-        }
-      />
-
       <FilterToolbar>
         <SegmentedControl
           value={filter}

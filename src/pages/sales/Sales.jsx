@@ -5,7 +5,7 @@ import {
   Add01Icon,
   AlertDiamondIcon,
   ArrowRight01Icon,
-  Download04Icon,
+  FileSpreadsheetIcon,
   FilterHorizontalIcon,
   Invoice01Icon,
   MoneyReceive01Icon,
@@ -13,7 +13,8 @@ import {
   Wallet01Icon,
 } from '@hugeicons/core-free-icons';
 import service from '../../api/service';
-import ContentArea, { PageHeader } from '../../components/layout/ContentArea';
+import ContentArea from '../../components/layout/ContentArea';
+import { usePageHeader } from '../../context/headerContext';
 import { BottomSheet, Button, Card, Field, Label, Switch } from '../../components/ui';
 import { AlertBox } from '../../components/shared/AlertBox';
 import { DataTable } from '../../components/shared/DataTable';
@@ -349,38 +350,24 @@ const Sales = () => {
     },
   ];
 
+  usePageHeader({
+    title: 'Sales',
+    onRefresh: fetchData,
+    refreshing: loading,
+    exportOptions: [
+      { label: 'Export as PDF', icon: Pdf01Icon, onClick: () => handleExportPage('pdf') },
+      { label: 'Export as Excel', icon: FileSpreadsheetIcon, onClick: () => handleExportPage('xlsx') },
+    ],
+    primaryAction: {
+      label: 'Create Sale',
+      shortLabel: 'New Sale',
+      icon: Add01Icon,
+      onClick: () => navigate('/sales/new'),
+    },
+  });
+
   return (
     <ContentArea>
-      <PageHeader
-        title="Sales History"
-        subtitle="Track and manage all invoices, payments, and customer dues"
-        actions={
-          <>
-            <Button
-              variant="stroke"
-              size="sm"
-              icon={Download04Icon}
-              onClick={() => handleExportPage('xlsx')}
-            >
-              <span className="max-sm:hidden">Export Excel</span>
-              <span className="sm:hidden">Excel</span>
-            </Button>
-            <Button
-              variant="stroke"
-              size="sm"
-              icon={Pdf01Icon}
-              onClick={() => handleExportPage('pdf')}
-            >
-              <span className="max-sm:hidden">Export PDF</span>
-              <span className="sm:hidden">PDF</span>
-            </Button>
-            <Button variant="primary" size="sm" icon={Add01Icon} onClick={() => navigate('/sales/new')}>
-              Create New Sale
-            </Button>
-          </>
-        }
-      />
-
       {error && (
         <AlertBox
           variant="danger"
@@ -395,12 +382,7 @@ const Sales = () => {
       )}
 
       {/* Desktop Filters */}
-      <Card
-        title="Filters"
-        subtitle="Narrow sales by date range, buyer, or salesperson"
-        icon={FilterHorizontalIcon}
-        className="hidden md:block"
-      >
+      <Card className="hidden md:block">
         {filterFieldsJsx}
       </Card>
 

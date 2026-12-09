@@ -15,6 +15,8 @@ const isRouteActive = (itemTo, activePath) => {
 
 /**
  * Core 2.0 Collapsible Tree Sidebar for KAP
+ * - Fixed on desktop (lg+), normal non-fixed scroll on mobile (< 1024px)
+ * - Invisible internal scrollbar (.no-scrollbar) while preserving smooth scroll
  */
 const Sidebar = memo(function Sidebar({
   navItems = [],
@@ -26,9 +28,10 @@ const Sidebar = memo(function Sidebar({
   compact = false,
   isOnline = true,
   pendingCount = 0,
+  company: externalCompany = null,
 }) {
   const isCompactDesktop = Boolean(compact && !mobileOpen);
-  const [company, setCompany] = useState(null);
+  const [fetchedCompany, setFetchedCompany] = useState(null);
   const [version, setVersion] = useState(null);
 
   useEffect(() => {
@@ -36,13 +39,15 @@ const Sidebar = memo(function Sidebar({
     const fetchCompany = async () => {
       try {
         const res = await service.getCompany();
-        if (active && res) setCompany(res);
+        if (active && res) setFetchedCompany(res);
       } catch {
         // fallback branding
       }
     };
-    fetchCompany();
-    window.addEventListener('company-updated', fetchCompany);
+    if (!externalCompany) {
+      fetchCompany();
+      window.addEventListener('company-updated', fetchCompany);
+    }
     service
       .getVersion()
       .then((v) => {
@@ -51,9 +56,13 @@ const Sidebar = memo(function Sidebar({
       .catch(() => {});
     return () => {
       active = false;
-      window.removeEventListener('company-updated', fetchCompany);
+      if (!externalCompany) {
+        window.removeEventListener('company-updated', fetchCompany);
+      }
     };
-  }, []);
+  }, [externalCompany]);
+
+  const company = externalCompany || fetchedCompany;
 
   const activeCategoryId = useMemo(() => {
     for (const item of navItems) {
@@ -64,7 +73,9 @@ const Sidebar = memo(function Sidebar({
     return null;
   }, [navItems, activePath]);
 
-  const [expandedMap, setExpandedMap] = useState(() => (activeCategoryId ? { [activeCategoryId]: true } : { inventory: true }));
+  const [expandedMap, setExpandedMap] = useState(() =>
+    activeCategoryId ? { [activeCategoryId]: true } : { inventory: true }
+  );
   const [prevCatId, setPrevCatId] = useState(activeCategoryId);
   if (activeCategoryId !== prevCatId) {
     setPrevCatId(activeCategoryId);
@@ -121,11 +132,11 @@ const Sidebar = memo(function Sidebar({
     <aside
       aria-label="Sidebar navigation"
       data-sidebar-compact={isCompactDesktop ? 'true' : 'false'}
-      className={`fixed top-0 left-0 bottom-0 z-40 flex flex-col bg-b-surface1 text-t-primary transition-[width,transform,background-color] duration-250 ease-out ${
+      className={`lg:fixed lg:top-0 lg:left-0 lg:bottom-0 max-lg:absolute max-lg:top-0 max-lg:left-0 max-lg:bottom-auto max-lg:min-h-dvh z-40 flex flex-col bg-b-surface1 text-t-primary transition-[width,transform,background-color] duration-250 ease-out ${
         isCompactDesktop
           ? 'xl:w-22 xl:px-3 xl:py-5 max-xl:w-76 max-xl:p-5 max-md:p-3'
           : 'w-85 p-5 max-4xl:w-70 max-3xl:w-60 max-xl:w-76 max-md:p-3'
-      } ${mobileOpen ? 'translate-x-0 shadow-dropdown' : 'max-xl:-translate-x-full xl:translate-x-0'}`}
+      } ${mobileOpen ? 'translate-x-0 shadow-dropdown' : 'max-xl:-translate-x-full max-xl:pointer-events-none xl:translate-x-0'}`}
     >
       {/* Brand Row */}
       <div className={`flex items-center gap-2 mb-5 ${isCompactDesktop ? 'xl:justify-center' : 'justify-between'}`}>
@@ -167,10 +178,10 @@ const Sidebar = memo(function Sidebar({
         </button>
       </div>
 
-      {/* Scrollable Nav */}
+      {/* Scrollable Nav (invisible scrollbar) */}
       <nav
         aria-label="Main navigation"
-        className={`flex flex-col grow overflow-y-auto py-1 custom-drawer-scrollbar ${
+        className={`flex flex-col grow overflow-y-auto py-1 no-scrollbar ${
           isCompactDesktop ? 'xl:items-center xl:gap-2' : 'gap-1 -mx-2 px-2'
         }`}
       >

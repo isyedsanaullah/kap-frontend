@@ -1,12 +1,13 @@
 // src/pages/Employees.jsx
-import { useEffect, useState } from 'react';
-import { Add01Icon, RefreshIcon, UserMultipleIcon } from '@hugeicons/core-free-icons';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Add01Icon, UserMultipleIcon } from '@hugeicons/core-free-icons';
 import EmployeeCard from '../components/employees/EmployeeCard.jsx';
 import AddEmployeeModal from '../components/employees/AddEmployeeModal.jsx';
 import EditEmployeeModal from '../components/employees/EditEmployeeModal.jsx';
 import DeleteConfirmModal from '../components/employees/DeleteConfirmModal.jsx';
 import service from '../api/service';
-import ContentArea, { PageHeader } from '../components/layout/ContentArea';
+import ContentArea from '../components/layout/ContentArea';
+import { usePageHeader } from '../context/headerContext';
 import { Button, Card, Label, SkeletonCard } from '../components/ui';
 import { AlertBox } from '../components/shared/AlertBox';
 import { EmptyState } from '../components/shared/EmptyState';
@@ -23,7 +24,7 @@ const Employees = () => {
   const [actionLoading, setActionLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  const fetchEmployees = async () => {
+  const fetchEmployees = useCallback(async () => {
     try {
       setRefreshing(true);
       const response = await service.getEmployees();
@@ -35,11 +36,11 @@ const Employees = () => {
     } finally {
       setRefreshing(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchEmployees();
-  }, []);
+  }, [fetchEmployees]);
 
   const handleAddEmployee = async (employeeData) => {
     try {
@@ -120,37 +121,26 @@ const Employees = () => {
     setShowDeleteModal(true);
   };
 
+  const teamCountPill = useMemo(
+    () => <Label variant="blue">{employees.length} team</Label>,
+    [employees.length]
+  );
+
+  usePageHeader({
+    title: 'Employees',
+    onRefresh: fetchEmployees,
+    refreshing,
+    extraActions: teamCountPill,
+    primaryAction: {
+      label: 'Add Employee',
+      shortLabel: 'Add',
+      icon: Add01Icon,
+      onClick: () => setShowAddModal(true),
+    },
+  });
+
   return (
     <ContentArea>
-      <PageHeader
-        title="Employee Management"
-        subtitle="Manage your team members and their account access"
-        actions={
-          <>
-            <Label variant="blue">{employees.length} team</Label>
-            <Button
-              type="button"
-              variant="stroke"
-              size="sm"
-              icon={RefreshIcon}
-              loading={refreshing}
-              onClick={fetchEmployees}
-            >
-              Refresh
-            </Button>
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              icon={Add01Icon}
-              onClick={() => setShowAddModal(true)}
-            >
-              Add Employee
-            </Button>
-          </>
-        }
-      />
-
       {error && (
         <AlertBox
           variant="danger"

@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { PencilEdit02Icon, Tick02Icon } from '@hugeicons/core-free-icons';
 import service from '../../api/service';
-import ContentArea, { PageHeader } from '../../components/layout/ContentArea';
+import ContentArea from '../../components/layout/ContentArea';
+import { usePageHeader } from '../../context/headerContext';
 import { Button, Card } from '../../components/ui';
 import { AlertBox } from '../../components/shared/AlertBox';
 import { FullPageLoader } from '../../components/shared/Loaders';
@@ -76,23 +77,17 @@ const ProductEdit = () => {
     }
   };
 
+  usePageHeader({
+    title: form.name ? `Edit ${form.name}` : 'Edit Product',
+    backTo: `/products/${id}`,
+  });
+
   if (loading) {
     return <FullPageLoader label="Loading product details..." />;
   }
 
   return (
     <ContentArea>
-      <PageHeader
-        breadcrumbs={[
-          { label: 'Products', href: '/products' },
-          { label: form.name || 'Product', href: `/products/${id}` },
-          { label: 'Edit' },
-        ]}
-        title="Edit Product"
-        subtitle="Update SKU metadata and buy pricing"
-        onNavigate={navigate}
-      />
-
       {error && (
         <AlertBox
           variant="danger"
@@ -114,7 +109,7 @@ const ProductEdit = () => {
         <form onSubmit={handleSubmit} className="space-y-6">
           <ProductFormFields form={form} onChange={handleChange} disabled={saving} showStockHint />
 
-          <div className="sticky bottom-3 z-20 lg:static flex items-center justify-end gap-3 pt-4 border-t border-s-subtle bg-b-surface2/95 backdrop-blur-xs max-lg:p-3 max-lg:rounded-2xl max-lg:border max-lg:border-s-subtle max-lg:shadow-dropdown lg:bg-transparent">
+          <div className="sticky bottom-22 z-20 lg:static flex items-center justify-end gap-3 pt-4 border-t border-s-subtle bg-b-surface2/95 backdrop-blur-xs max-lg:p-3 max-lg:rounded-2xl max-lg:border max-lg:border-s-subtle max-lg:shadow-dropdown lg:bg-transparent">
             <Button
               type="button"
               variant="stroke"

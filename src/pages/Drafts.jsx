@@ -19,7 +19,8 @@ import {
   WifiDisconnected01Icon,
 } from '@hugeicons/core-free-icons';
 import { useOffline, DRAFT_META } from '../context/OfflineContext';
-import ContentArea, { PageHeader } from '../components/layout/ContentArea';
+import ContentArea from '../components/layout/ContentArea';
+import { usePageHeader } from '../context/headerContext';
 import { Button, Card, CenteredModal, ConfirmModal, Label } from '../components/ui';
 import { AlertBox } from '../components/shared/AlertBox';
 import { EmptyState } from '../components/shared/EmptyState';
@@ -248,6 +249,28 @@ export default function Drafts() {
 
   const totalDrafts = drafts.length;
 
+  usePageHeader({
+    title: 'Offline Drafts',
+    onRefresh: loadDrafts,
+    primaryAction:
+      pendingCount > 0 && isOnline
+        ? {
+            label: syncing ? 'Syncing...' : 'Sync All',
+            icon: CloudUploadIcon,
+            onClick: handleSyncAll,
+            loading: Boolean(syncing),
+            disabled: Boolean(syncing),
+          }
+        : {
+            label: downloading ? 'Downloading...' : 'Download All',
+            shortLabel: 'Download',
+            icon: Download04Icon,
+            onClick: downloadAll,
+            loading: downloading,
+            disabled: downloading || !isOnline,
+          },
+  });
+
   const statItems = [
     { label: 'Total Drafts', value: totalDrafts, icon: File02Icon, tone: 'brand' },
     { label: 'Pending Sync', value: pendingCount, icon: Clock01Icon, tone: pendingCount > 0 ? 'warning' : 'success' },
@@ -256,36 +279,31 @@ export default function Drafts() {
 
   return (
     <ContentArea>
-      <PageHeader
-        title="Offline Drafts"
-        subtitle="Operations saved locally while offline. Review and sync when connected."
-        actions={
-          <Label variant={isOnline ? 'green' : 'red'}>
-            <span className="inline-flex items-center gap-1.5">
-              <HugeIcon icon={isOnline ? Wifi01Icon : WifiDisconnected01Icon} size={13} tone="inherit" />
-              {isOnline ? 'Online' : 'Offline'}
-            </span>
-          </Label>
-        }
-      />
-
       {/* Device Data Sync Card */}
       <Card
         title="Device Data Sync"
         subtitle="Download products, customers & sales locally for offline billing"
         icon={SmartPhone01Icon}
         headContent={
-          <Button
-            type="button"
-            variant="primary"
-            size="sm"
-            icon={Download04Icon}
-            loading={downloading}
-            disabled={downloading || !isOnline}
-            onClick={downloadAll}
-          >
-            {downloading ? 'Downloading...' : 'Download All'}
-          </Button>
+          <div className="flex items-center gap-2">
+            <Label variant={isOnline ? 'green' : 'red'}>
+              <span className="inline-flex items-center gap-1.5">
+                <HugeIcon icon={isOnline ? Wifi01Icon : WifiDisconnected01Icon} size={13} tone="inherit" />
+                {isOnline ? 'Online' : 'Offline'}
+              </span>
+            </Label>
+            <Button
+              type="button"
+              variant="primary"
+              size="sm"
+              icon={Download04Icon}
+              loading={downloading}
+              disabled={downloading || !isOnline}
+              onClick={downloadAll}
+            >
+              {downloading ? 'Downloading...' : 'Download All'}
+            </Button>
+          </div>
         }
       >
         <div className="space-y-3">

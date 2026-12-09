@@ -11,7 +11,7 @@ import {
 import service from '../../api/service';
 import { useOffline } from '../../context/OfflineContext';
 import { cacheCustomer } from '../../db/localDB';
-import { PageHeader } from '../../components/layout/ContentArea';
+import { usePageHeader } from '../../context/headerContext';
 import { Button, Card, Label, SlideOverModal, Switch } from '../../components/ui';
 import FilterToolbar from '../../components/shared/FilterToolbar';
 import TableHeader from '../../components/shared/TableHeader';
@@ -304,18 +304,20 @@ export default function Customers() {
     },
   ];
 
+  usePageHeader({
+    title: 'Customers',
+    onRefresh: fetchCustomers,
+    refreshing: loading,
+    primaryAction: {
+      label: 'Add Customer',
+      shortLabel: 'Add',
+      icon: Add01Icon,
+      onClick: () => setShowAddModal(true),
+    },
+  });
+
   return (
     <div className="space-y-5">
-      <PageHeader
-        title="Customers"
-        subtitle={loading ? 'Loading customers...' : `${customers.length} registered accounts`}
-        actions={
-          <Button variant="primary" icon={Add01Icon} onClick={() => setShowAddModal(true)}>
-            Add Customer
-          </Button>
-        }
-      />
-
       <FilterToolbar
         search={search}
         onSearchChange={(val) => {

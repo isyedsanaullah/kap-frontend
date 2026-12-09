@@ -3,7 +3,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Building03Icon, LockPasswordIcon, UserIcon, UserMultipleIcon } from '@hugeicons/core-free-icons';
 import { useAuth } from '../context/AuthContext';
 import service from '../api/service';
-import ContentArea, { PageHeader } from '../components/layout/ContentArea';
+import ContentArea from '../components/layout/ContentArea';
+import { usePageHeader } from '../context/headerContext';
 import { Card, Label } from '../components/ui';
 import { ResponsiveTabs } from '../components/shared/ResponsiveTabs';
 import { useToast } from '../components/shared/toastContext';
@@ -178,12 +179,12 @@ export default function Profile() {
     }
   };
 
+  usePageHeader({ title: 'Profile' });
+
   const visibleTabs = TABS.filter((t) => user?.role === 'admin' || t.id !== 'Employees');
 
   return (
     <ContentArea>
-      <PageHeader title="Profile & Workspace" subtitle="Manage your credentials, security, team, and company details" />
-
       {/* Identity Banner */}
       <Card noPadding className="overflow-hidden">
         <div className="bg-gradient-to-r from-[#0B4D94] to-[#083B74] px-6 py-6 max-md:px-4 max-md:py-5 text-white">

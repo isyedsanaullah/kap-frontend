@@ -5,7 +5,8 @@ import { Add01Icon, CheckmarkCircle02Icon, PackageIcon, WifiDisconnected01Icon }
 import service from '../../api/service';
 import { useOffline } from '../../context/OfflineContext';
 import { cacheProduct } from '../../db/localDB';
-import ContentArea, { PageHeader } from '../../components/layout/ContentArea';
+import ContentArea from '../../components/layout/ContentArea';
+import { usePageHeader } from '../../context/headerContext';
 import { Button, Card } from '../../components/ui';
 import { AlertBox } from '../../components/shared/AlertBox';
 import { useToast } from '../../components/shared/toastContext';
@@ -81,15 +82,13 @@ const ProductNew = () => {
     }
   };
 
+  usePageHeader({
+    title: 'Add Product',
+    backTo: '/products',
+  });
+
   return (
     <ContentArea>
-      <PageHeader
-        breadcrumbs={[{ label: 'Products', href: '/products' }, { label: 'New Product' }]}
-        title="Create New Product"
-        subtitle="Add a new SKU and initial stock count to your inventory"
-        onNavigate={navigate}
-      />
-
       {draftSaved && (
         <AlertBox
           variant="success"
@@ -129,7 +128,7 @@ const ProductNew = () => {
         <form onSubmit={handleSubmit} className="space-y-6">
           <ProductFormFields form={form} onChange={handleChange} disabled={loading} showStock />
 
-          <div className="sticky bottom-3 z-20 lg:static flex items-center justify-end gap-3 pt-4 border-t border-s-subtle bg-b-surface2/95 backdrop-blur-xs max-lg:p-3 max-lg:rounded-2xl max-lg:border max-lg:border-s-subtle max-lg:shadow-dropdown lg:bg-transparent">
+          <div className="sticky bottom-22 z-20 lg:static flex items-center justify-end gap-3 pt-4 border-t border-s-subtle bg-b-surface2/95 backdrop-blur-xs max-lg:p-3 max-lg:rounded-2xl max-lg:border max-lg:border-s-subtle max-lg:shadow-dropdown lg:bg-transparent">
             <Button
               type="button"
               variant="stroke"

@@ -10,24 +10,65 @@ import { HugeIcon } from '../icons/HugeIcon';
 import { getAppPortalRoot, useTheme } from '../../providers/themeContext';
 
 /**
- * Portaled User Profile Popover Menu
+ * Portaled User Profile Popover Menu (Desktop top-right or Mobile above bottom bar)
  */
-export function ProfileMenu({ open = false, onClose, user, isAdmin, onNavigate, onSignOut }) {
+export function ProfileMenu({
+  open = false,
+  onClose,
+  user,
+  avatarUrl = '',
+  isAdmin,
+  anchor = 'top',
+  onNavigate,
+  onSignOut,
+}) {
   const { theme, setTheme } = useTheme();
   if (!open) return null;
   const portalRoot = getAppPortalRoot();
+
+  const initials = user?.name
+    ? user.name
+        .split(' ')
+        .slice(0, 2)
+        .map((w) => w[0])
+        .join('')
+        .toUpperCase()
+    : user?.email?.slice(0, 2).toUpperCase() || 'U';
+
+  const positionClass =
+    anchor === 'bottom'
+      ? 'fixed bottom-22 right-3 z-[106]'
+      : 'fixed top-20 right-6 max-md:right-3 z-[106]';
 
   const content = (
     <div className="fixed inset-0 z-[105]" onClick={onClose}>
       <div
         onClick={(e) => e.stopPropagation()}
         role="menu"
-        className="fixed top-20 right-6 max-md:right-3 z-[106] w-72 max-w-[calc(100vw-1.5rem)] p-3 rounded-4xl bg-b-surface2 border border-s-subtle shadow-dropdown animate-slide-up"
+        className={`${positionClass} w-72 max-w-[calc(100vw-1.5rem)] p-3 rounded-4xl bg-b-surface2 border border-s-subtle shadow-dropdown animate-slide-up`}
       >
-        <div className="p-3 mb-2 rounded-3xl bg-b-surface1 border border-s-subtle">
-          <p className="truncate text-sub-title-1 text-t-primary">{user?.name || 'User'}</p>
-          <p className="truncate text-caption text-t-secondary">{user?.email || ''}</p>
-          <span className="mt-2 inline-flex label label-blue !h-6 !text-[11px] capitalize">{user?.role || 'staff'}</span>
+        <div className="flex items-center gap-3 p-3 mb-2 rounded-3xl bg-b-surface1 border border-s-subtle">
+          <div className="size-11 rounded-full overflow-hidden shrink-0 border border-s-stroke2 bg-[var(--accent-soft)] flex items-center justify-center">
+            {avatarUrl ? (
+              <img
+                src={avatarUrl}
+                alt={user?.name || 'Owner'}
+                className="size-full object-cover"
+                onError={(e) => {
+                  e.currentTarget.style.display = 'none';
+                }}
+              />
+            ) : (
+              <span className="text-sub-title-2 font-bold text-[var(--accent-text)]">{initials}</span>
+            )}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sub-title-1 text-t-primary">{user?.name || 'User'}</p>
+            <p className="truncate text-caption text-t-secondary">{user?.email || ''}</p>
+            <span className="mt-1 inline-flex label label-blue !h-5 !text-[10px] capitalize">
+              {user?.role || 'staff'}
+            </span>
+          </div>
         </div>
 
         <div className="space-y-1">

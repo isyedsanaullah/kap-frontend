@@ -9,7 +9,8 @@ import {
   Tick02Icon,
 } from '@hugeicons/core-free-icons';
 import service from '../api/service';
-import ContentArea, { PageHeader } from '../components/layout/ContentArea';
+import ContentArea from '../components/layout/ContentArea';
+import { usePageHeader } from '../context/headerContext';
 import { Button, Card, Field, Label } from '../components/ui';
 import { AlertBox } from '../components/shared/AlertBox';
 import { useToast } from '../components/shared/toastContext';
@@ -117,13 +118,10 @@ export default function ExportReports() {
     }
   };
 
+  usePageHeader({ title: 'Export Reports' });
+
   return (
     <ContentArea>
-      <PageHeader
-        title="Export Reports"
-        subtitle="Download accounting, sales, payments, and inventory reports as Excel or PDF"
-      />
-
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {REPORTS.map((report) => {
           const st = status[report.id];

@@ -9,11 +9,8 @@ import {
   Download04Icon,
   Invoice01Icon,
   MoneyReceive01Icon,
-  Notification03Icon,
   PackageIcon,
-  Settings01Icon,
   UserGroupIcon,
-  UserIcon,
   UserMultipleIcon,
   Wallet01Icon,
 } from '@hugeicons/core-free-icons';
@@ -39,7 +36,7 @@ export const PAGE_TITLES = {
 
 export function getPageTitle(pathname = '') {
   if (pathname.includes('/sales/') && pathname.includes('/edit')) return 'Edit Sale';
-  if (pathname.includes('/sales/new')) return 'New Sale';
+  if (pathname.includes('/sales/new')) return 'Create Sale';
   if (pathname.includes('/sales/')) return 'Sale Detail';
   if (pathname.includes('/products/new')) return 'Add Product';
   if (pathname.includes('/products/') && pathname.includes('/edit')) return 'Edit Product';
@@ -59,10 +56,13 @@ export function shouldHideBottomBar(pathname = '') {
   );
 }
 
-export function getNavItems(role = 'employee', pendingCount = 0, unreadCount = 0) {
+/**
+ * Sidebar navigation items.
+ * Profile, Settings, and Notifications live exclusively in the Header / MobileBottomBar.
+ */
+export function getNavItems(role = 'employee', pendingCount = 0) {
   const isAdmin = role === 'admin';
   const draftBadge = pendingCount > 0 ? pendingCount : undefined;
-  const notifBadge = unreadCount > 0 ? unreadCount : undefined;
 
   if (isAdmin) {
     return [
@@ -83,7 +83,7 @@ export function getNavItems(role = 'employee', pendingCount = 0, unreadCount = 0
         icon: Invoice01Icon,
         children: [
           { to: '/sales', label: 'All Sales' },
-          { to: '/sales/new', label: 'New Sale' },
+          { to: '/sales/new', label: 'Create Sale' },
           { to: '/due-reminders', label: 'Due Reminders' },
         ],
       },
@@ -99,17 +99,7 @@ export function getNavItems(role = 'employee', pendingCount = 0, unreadCount = 0
           { to: '/export-reports', label: 'Export Reports' },
         ],
       },
-      {
-        id: 'team-account',
-        label: 'Team & Account',
-        icon: Settings01Icon,
-        children: [
-          { to: '/employees', label: 'Employees' },
-          { to: '/notifications', label: 'Notifications', badge: notifBadge },
-          { to: '/profile', label: 'Profile' },
-          { to: '/settings', label: 'Settings & Devices' },
-        ],
-      },
+      { id: 'employees', to: '/employees', icon: UserMultipleIcon, label: 'Employees' },
       { id: 'drafts', to: '/drafts', icon: CloudUploadIcon, label: 'Offline Drafts', badge: draftBadge },
     ];
   }
@@ -135,74 +125,38 @@ export function getNavItems(role = 'employee', pendingCount = 0, unreadCount = 0
     },
     { id: 'customers', to: '/customers', icon: UserGroupIcon, label: 'Customers' },
     { id: 'payments', to: '/payment-history', icon: Wallet01Icon, label: 'Payments' },
-    {
-      id: 'account',
-      label: 'Account',
-      icon: Settings01Icon,
-      children: [
-        { to: '/notifications', label: 'Notifications', badge: notifBadge },
-        { to: '/settings', label: 'Settings & Devices' },
-      ],
-    },
     { id: 'drafts', to: '/drafts', icon: CloudUploadIcon, label: 'Offline Drafts', badge: draftBadge },
   ];
 }
 
-export function getMobileTabs(role = 'employee') {
-  if (role === 'admin') {
-    return [
-      { to: '/dashboard', label: 'Home', icon: DashboardSquare01Icon },
-      { to: '/products', label: 'Products', icon: PackageIcon },
-      { to: '/sales', label: 'Sales', icon: Invoice01Icon },
-    ];
-  }
-  return [
-    { to: '/products', label: 'Products', icon: PackageIcon },
-    { to: '/customers', label: 'Customers', icon: UserGroupIcon },
-    { to: '/sales', label: 'Sales', icon: Invoice01Icon },
-  ];
-}
-
-export function getQuickActions(role = 'employee', pendingCount = 0) {
-  const isAdmin = role === 'admin';
-  const actions = [
-    { to: '/sales/new', label: 'New Sale', icon: Invoice01Icon, variant: 'accent' },
-    { to: '/products/new', label: 'Add Product', icon: Add01Icon, variant: 'surface' },
-    { to: '/payment-history?receive=1', label: 'Receive Payment', icon: MoneyReceive01Icon, variant: 'success' },
-    { to: '/customers?add=1', label: 'Add Customer', icon: UserGroupIcon, variant: 'surface' },
-    { to: '/stock', label: 'Add Stock', icon: AlertDiamondIcon, variant: 'warning' },
-    { to: '/due-reminders', label: 'Due Reminders', icon: Clock01Icon, variant: 'warning' },
-    ...(isAdmin ? [{ to: '/export-reports', label: 'Export Reports', icon: Download04Icon, variant: 'surface' }] : []),
-    { to: '/drafts', label: 'Offline Drafts', icon: CloudUploadIcon, variant: 'surface', badge: pendingCount > 0 ? pendingCount : 0 },
-  ];
-  return actions;
-}
-
-export function getMoreRoutes(role = 'employee', pendingCount = 0, unreadCount = 0) {
+export function getMoreRoutes(role = 'employee', pendingCount = 0) {
   const isAdmin = role === 'admin';
   if (isAdmin) {
     return [
+      { to: '/products', label: 'Products', icon: PackageIcon },
+      { to: '/sales', label: 'All Sales', icon: Invoice01Icon },
       { to: '/customers', label: 'Customers', icon: UserGroupIcon },
       { to: '/payment-history', label: 'Payments', icon: Wallet01Icon },
       { to: '/stock', label: 'Stock Alerts', icon: AlertDiamondIcon },
       { to: '/due-reminders', label: 'Due Reminders', icon: Clock01Icon },
+      { to: '/products/new', label: 'Add Product', icon: Add01Icon },
+      { to: '/payment-history?receive=1', label: 'Receive Payment', icon: MoneyReceive01Icon },
       { to: '/analytics', label: 'Analytics', icon: ChartHistogramIcon },
       { to: '/analytics/profit', label: 'Profit', icon: ChartLineData01Icon },
       { to: '/export-reports', label: 'Reports', icon: Download04Icon },
       { to: '/employees', label: 'Employees', icon: UserMultipleIcon },
-      { to: '/notifications', label: 'Alerts', icon: Notification03Icon, badge: unreadCount },
-      { to: '/profile', label: 'Profile', icon: UserIcon },
       { to: '/drafts', label: 'Drafts', icon: CloudUploadIcon, badge: pendingCount },
-      { to: '/settings', label: 'Settings', icon: Settings01Icon },
     ];
   }
   return [
+    { to: '/sales', label: 'All Sales', icon: Invoice01Icon },
+    { to: '/customers', label: 'Customers', icon: UserGroupIcon },
     { to: '/payment-history', label: 'Payments', icon: Wallet01Icon },
     { to: '/stock', label: 'Stock Alerts', icon: AlertDiamondIcon },
     { to: '/due-reminders', label: 'Due Reminders', icon: Clock01Icon },
-    { to: '/notifications', label: 'Alerts', icon: Notification03Icon, badge: unreadCount },
+    { to: '/products/new', label: 'Add Product', icon: Add01Icon },
+    { to: '/payment-history?receive=1', label: 'Receive Payment', icon: MoneyReceive01Icon },
     { to: '/drafts', label: 'Drafts', icon: CloudUploadIcon, badge: pendingCount },
-    { to: '/settings', label: 'Settings', icon: Settings01Icon },
   ];
 }
 

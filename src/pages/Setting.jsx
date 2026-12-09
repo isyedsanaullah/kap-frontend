@@ -3,7 +3,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import service from '../api/service';
 import { useTheme } from '../providers/themeContext';
-import ContentArea, { PageHeader } from '../components/layout/ContentArea';
+import ContentArea from '../components/layout/ContentArea';
+import { usePageHeader } from '../context/headerContext';
 import { ConfirmModal } from '../components/ui';
 import { useToast } from '../components/shared/toastContext';
 import SessionsSection from '../features/settings/components/SessionsSection';
@@ -78,16 +79,17 @@ export default function Setting() {
     }
   };
 
+  usePageHeader({
+    title: 'Settings & Devices',
+    onRefresh: fetchSessions,
+    refreshing: loadingSessions,
+  });
+
   const currentSession = sessions.find((s) => s.isCurrent);
   const otherSessions = sessions.filter((s) => !s.isCurrent);
 
   return (
     <ContentArea>
-      <PageHeader
-        title="Settings & Devices"
-        subtitle="Manage active login sessions, appearance preferences, and account details"
-      />
-
       <SessionsSection
         sessions={sessions}
         currentSession={currentSession}

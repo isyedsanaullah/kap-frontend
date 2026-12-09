@@ -1,10 +1,11 @@
 // src/pages/payments/PaymentDetail.jsx
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { Delete02Icon, MoneyReceive01Icon, Pdf01Icon, PencilEdit02Icon } from '@hugeicons/core-free-icons';
 import service from '../../api/service';
 import { useAuth } from '../../context/AuthContext';
-import ContentArea, { PageHeader } from '../../components/layout/ContentArea';
+import ContentArea from '../../components/layout/ContentArea';
+import { usePageHeader } from '../../context/headerContext';
 import { Button, Card, ConfirmModal } from '../../components/ui';
 import { AlertBox } from '../../components/shared/AlertBox';
 import { EmptyState } from '../../components/shared/EmptyState';
@@ -143,15 +144,40 @@ export default function PaymentDetail() {
     }
   };
 
+  const extraHeaderActions = useMemo(() => {
+    if (!isAdmin || !batch) return null;
+    return (
+      <Button variant="danger" size="sm" icon={Delete02Icon} onClick={() => setShowDeleteModal(true)}>
+        <span className="max-sm:hidden">Delete</span>
+      </Button>
+    );
+  }, [isAdmin, batch]);
+
+  usePageHeader({
+    title: batch ? `Batch ${String(batch?.batchId || id).slice(-6).toUpperCase()}` : 'Payment Detail',
+    backTo: '/payment-history',
+    onRefresh: fetchPaymentDetail,
+    refreshing: loading,
+    exportOptions: batch
+      ? [{ label: 'Export as PDF', icon: Pdf01Icon, onClick: handleExportPDF, loading: exportingPdf }]
+      : [],
+    primaryAction:
+      isAdmin && batch
+        ? {
+            label: 'Edit Payment',
+            shortLabel: 'Edit',
+            icon: PencilEdit02Icon,
+            onClick: () => setShowEditModal(true),
+          }
+        : null,
+    extraActions: extraHeaderActions,
+  });
+
   if (loading) return <FullPageLoader label="Loading payment details..." />;
 
   if (error && !batch) {
     return (
       <ContentArea>
-        <PageHeader
-          breadcrumbs={[{ label: 'Payment History', href: '/payment-history' }, { label: 'Error' }]}
-          onNavigate={navigate}
-        />
         <Card>
           <EmptyState
             icon={MoneyReceive01Icon}
@@ -171,42 +197,6 @@ export default function PaymentDetail() {
 
   return (
     <ContentArea>
-      <PageHeader
-        breadcrumbs={[
-          { label: 'Payment History', href: '/payment-history' },
-          { label: `Batch ${String(batch?.batchId || id).slice(-6).toUpperCase()}` },
-        ]}
-        title="Payment Details"
-        subtitle={`Batch ID: ${batch?.batchId || id}`}
-        onNavigate={navigate}
-        actions={
-          <>
-            <Button
-              variant="stroke"
-              size="sm"
-              icon={Pdf01Icon}
-              loading={exportingPdf}
-              disabled={exportingPdf}
-              onClick={handleExportPDF}
-            >
-              Export Receipt (PDF)
-            </Button>
-
-            {isAdmin && (
-              <Button variant="primary" size="sm" icon={PencilEdit02Icon} onClick={() => setShowEditModal(true)}>
-                Edit Payment
-              </Button>
-            )}
-
-            {isAdmin && (
-              <Button variant="danger" size="sm" icon={Delete02Icon} onClick={() => setShowDeleteModal(true)}>
-                Delete Payment
-              </Button>
-            )}
-          </>
-        }
-      />
-
       {error && (
         <AlertBox
           variant="danger"

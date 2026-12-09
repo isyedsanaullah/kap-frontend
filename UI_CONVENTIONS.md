@@ -17,7 +17,7 @@ Use this guide on every page and component migration so visuals, responsiveness,
 
 | Need | Component | Import From |
 |---|---|---|
-| Top of page | `PageHeader` (breadcrumbs, title, subtitle, actions) | `components/layout/ContentArea` |
+| Top of page (header bar) | `usePageHeader({ title, backTo, exportOptions, primaryAction, onRefresh })` (no in-page `<PageHeader>` title blocks!) | `context/headerContext` |
 | Surface container | `Card` (`noPadding` when wrapping `TableHeader` + `DataTable`) | `components/ui` |
 | Buttons | `Button` (`primary`, `white`, `stroke`, `gray`, `ghost`, `danger`, `success`; `xs`–`lg`; `loading`) | `components/ui` |
 | Status pill | `Label` (`green`, `yellow`, `red`, `blue`, `gray`) | `components/ui` |
@@ -45,9 +45,13 @@ Use this guide on every page and component migration so visuals, responsiveness,
 ## 4. Query Params, Splitting & Mobile Rules
 - **Query Flags (`?add=1`, `?receive=1`, `?edit=1`):** Read once on mount, open modal/drawer, and delete **only that key** with `setSearchParams(next, { replace: true })` so unrelated params (e.g. `?filter=low`) survive and browser Back never reopens the modal.
 - **Large Page Splitting:** Extract **presentational JSX only** into `features/<domain>/components/*.jsx` receiving props; keep all `useState`, `useEffect`, calculations, `service.*` calls, and `OfflineContext` / PDF handlers untouched in the page component.
+- **Account & Theme Switcher:** The top-right avatar renders the owner's `ownerImage` (with initials fallback). Light/Dark mode lives strictly inside `ProfileMenu` — never add a standalone theme toggle button in the Header.
+- **Sidebar Rules:** Never include Profile, Settings, or Notifications links in the Sidebar (`navConfig.js`). Sidebar uses `PanelLeftCloseIcon`/`PanelLeftOpenIcon` toggle icons and `.no-scrollbar` invisible scrolling.
+- **Dynamic Header & Full Width:** Dashboard keeps its overview/search/shortcut header; all other pages use `usePageHeader(...)` for title, Export dropdown (PDF/Excel), Primary Action, and optional Refresh. Never add duplicate in-page `<PageHeader>` title/subtitle blocks, `"Filters"` card headers, or `maxWidthClass="max-w-*"` caps on `<ContentArea>`.
 - **Mobile First (`< 768px` / `< 1024px`):**
+  - Header and Sidebar are unfixed on `< 1024px`; **only** the 5-slot `MobileBottomBar` (Dashboard, More, Raised `+ New Sale` FAB, Notifications, Owner Profile) stays fixed on scroll.
   - Every `DataTable` must provide `renderMobileCard` so tables stack cleanly on phones.
-  - Full-screen form pages (`/sales/new`, `/sales/:id/edit`, `/products/new`, `/products/:id/edit`) hide `MobileBottomBar` automatically and should render a sticky bottom action bar (`pb-safe`).
+  - Sticky form action bars (`ProductNew`, `ProductEdit`, `SaleEdit`) sit above the bottom bar (`sticky bottom-22 lg:static pb-safe`).
   - No horizontal overflow (`scrollWidth <= innerWidth` at `360px`–`1440px`).
 
 ---
