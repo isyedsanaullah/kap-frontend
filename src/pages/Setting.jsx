@@ -82,7 +82,7 @@ export default function Setting() {
   const otherSessions = sessions.filter((s) => !s.isCurrent);
 
   return (
-    <ContentArea maxWidthClass="max-w-7xl mx-auto">
+    <ContentArea>
       <PageHeader
         title="Settings & Devices"
         subtitle="Manage active login sessions, appearance preferences, and account details"

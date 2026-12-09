@@ -209,7 +209,7 @@ export default function DueReminders() {
   ];
 
   return (
-    <ContentArea maxWidthClass="max-w-7xl mx-auto">
+    <ContentArea>
       <PageHeader
         title="Due Reminders"
         subtitle="Track pending invoices, prioritize overdue buyers, and send payment reminders"

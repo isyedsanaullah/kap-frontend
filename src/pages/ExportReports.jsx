@@ -118,7 +118,7 @@ export default function ExportReports() {
   };
 
   return (
-    <ContentArea maxWidthClass="max-w-5xl mx-auto">
+    <ContentArea>
       <PageHeader
         title="Export Reports"
         subtitle="Download accounting, sales, payments, and inventory reports as Excel or PDF"

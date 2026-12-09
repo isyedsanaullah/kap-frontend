@@ -89,7 +89,7 @@ export default function SaleDetail() {
 
   if (error || !sale) {
     return (
-      <ContentArea maxWidthClass="max-w-5xl mx-auto">
+      <ContentArea>
         <PageHeader breadcrumbs={[{ label: 'Sales', href: '/sales' }, { label: 'Not Found' }]} onNavigate={navigate} />
         <Card>
           <EmptyState
@@ -144,7 +144,7 @@ export default function SaleDetail() {
 
   return (
     <>
-      <ContentArea maxWidthClass="max-w-6xl mx-auto">
+      <ContentArea>
         <PageHeader
           breadcrumbs={[{ label: 'Sales', href: '/sales' }, { label: invoiceNo }]}
           title="Sale Detail"

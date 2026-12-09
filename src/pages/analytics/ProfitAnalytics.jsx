@@ -141,7 +141,7 @@ export default function ProfitAnalytics() {
   ];
 
   return (
-    <ContentArea maxWidthClass="max-w-7xl mx-auto">
+    <ContentArea>
       <PageHeader
         title="Profit Analytics"
         subtitle="Detailed gross revenue, cost of goods, and margin breakdown"

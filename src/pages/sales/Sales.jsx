@@ -350,7 +350,7 @@ const Sales = () => {
   ];
 
   return (
-    <ContentArea maxWidthClass="max-w-7xl mx-auto">
+    <ContentArea>
       <PageHeader
         title="Sales History"
         subtitle="Track and manage all invoices, payments, and customer dues"

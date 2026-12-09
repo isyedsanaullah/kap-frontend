@@ -179,7 +179,7 @@ export default function SaleEdit() {
   const canSubmit = Boolean(selectedCustomer) && Boolean(myProducts.length || customProducts.length) && !loading;
 
   return (
-    <ContentArea maxWidthClass="max-w-7xl mx-auto">
+    <ContentArea>
       <PageHeader
         breadcrumbs={
           isEdit

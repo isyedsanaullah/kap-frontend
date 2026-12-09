@@ -195,7 +195,7 @@ export default function Analytics() {
   ];
 
   return (
-    <ContentArea maxWidthClass="max-w-7xl mx-auto">
+    <ContentArea>
       <PageHeader
         title="Analytics"
         subtitle={`${activeRangeLabel} • business performance & collections overview`}

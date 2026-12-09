@@ -255,7 +255,7 @@ export default function Drafts() {
   ];
 
   return (
-    <ContentArea maxWidthClass="max-w-4xl mx-auto">
+    <ContentArea>
       <PageHeader
         title="Offline Drafts"
         subtitle="Operations saved locally while offline. Review and sync when connected."

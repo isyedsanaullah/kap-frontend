@@ -195,7 +195,7 @@ export default function Notifications() {
   ];
 
   return (
-    <ContentArea maxWidthClass="max-w-7xl mx-auto">
+    <ContentArea>
       <PageHeader
         title="Notifications"
         subtitle="System alerts, low-stock warnings, overdue notices, and audit updates"

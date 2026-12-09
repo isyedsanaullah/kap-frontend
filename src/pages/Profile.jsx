@@ -181,7 +181,7 @@ export default function Profile() {
   const visibleTabs = TABS.filter((t) => user?.role === 'admin' || t.id !== 'Employees');
 
   return (
-    <ContentArea maxWidthClass="max-w-5xl mx-auto">
+    <ContentArea>
       <PageHeader title="Profile & Workspace" subtitle="Manage your credentials, security, team, and company details" />
 
       {/* Identity Banner */}

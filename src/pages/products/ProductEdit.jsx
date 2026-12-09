@@ -81,7 +81,7 @@ const ProductEdit = () => {
   }
 
   return (
-    <ContentArea maxWidthClass="max-w-5xl mx-auto">
+    <ContentArea>
       <PageHeader
         breadcrumbs={[
           { label: 'Products', href: '/products' },

@@ -182,7 +182,7 @@ const Products = () => {
   ];
 
   return (
-    <ContentArea maxWidthClass="max-w-7xl mx-auto">
+    <ContentArea>
       <PageHeader
         title="Product Inventory"
         subtitle={loading ? 'Loading inventory...' : `${totalProducts} products • page ${safePage} of ${totalPages}`}

@@ -139,7 +139,7 @@ export default function Dashboard() {
   const activeRangeLabel = RANGES.find((r) => r.value === range)?.label || '';
 
   return (
-    <ContentArea maxWidthClass="max-w-7xl mx-auto">
+    <ContentArea>
       <DashboardRangePicker
         ranges={RANGES}
         range={range}

@@ -147,7 +147,7 @@ export default function PaymentDetail() {
 
   if (error && !batch) {
     return (
-      <ContentArea maxWidthClass="max-w-5xl mx-auto">
+      <ContentArea>
         <PageHeader
           breadcrumbs={[{ label: 'Payment History', href: '/payment-history' }, { label: 'Error' }]}
           onNavigate={navigate}
@@ -170,7 +170,7 @@ export default function PaymentDetail() {
   const partialSalesCount = allocations.length - clearedSalesCount;
 
   return (
-    <ContentArea maxWidthClass="max-w-6xl mx-auto">
+    <ContentArea>
       <PageHeader
         breadcrumbs={[
           { label: 'Payment History', href: '/payment-history' },

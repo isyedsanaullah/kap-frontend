@@ -404,7 +404,7 @@ export default function PaymentHistory() {
   ];
 
   return (
-    <ContentArea maxWidthClass="max-w-7xl mx-auto">
+    <ContentArea>
       <PageHeader
         title="Payment History"
         subtitle="Track and reconcile all received payments (25 per page)"

@@ -4,7 +4,7 @@ import { Card, SkeletonCard, SkeletonLine, SkeletonTable } from '../ui';
 
 const DashboardSkeleton = () => {
   return (
-    <ContentArea maxWidthClass="max-w-7xl mx-auto">
+    <ContentArea>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-2">
           <SkeletonLine width="w-48" height="h-7" />

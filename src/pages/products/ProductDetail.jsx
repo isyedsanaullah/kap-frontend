@@ -93,7 +93,7 @@ export default function ProductDetail() {
 
   if (error || !product) {
     return (
-      <ContentArea maxWidthClass="max-w-5xl mx-auto">
+      <ContentArea>
         <PageHeader
           breadcrumbs={[{ label: 'Products', href: '/products' }, { label: 'Not Found' }]}
           onNavigate={navigate}
@@ -176,7 +176,7 @@ export default function ProductDetail() {
 
   return (
     <>
-      <ContentArea maxWidthClass="max-w-6xl mx-auto">
+      <ContentArea>
         <PageHeader
           breadcrumbs={[{ label: 'Products', href: '/products' }, { label: product.name }]}
           title={product.name}

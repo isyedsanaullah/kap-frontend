@@ -121,7 +121,7 @@ const Employees = () => {
   };
 
   return (
-    <ContentArea maxWidthClass="max-w-7xl mx-auto">
+    <ContentArea>
       <PageHeader
         title="Employee Management"
         subtitle="Manage your team members and their account access"

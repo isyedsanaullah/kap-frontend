@@ -161,7 +161,7 @@ export default function CustomerDetail() {
 
   if (error || !customer) {
     return (
-      <ContentArea maxWidthClass="max-w-5xl mx-auto">
+      <ContentArea>
         <PageHeader
           breadcrumbs={[{ label: 'Customers', href: '/customers' }, { label: 'Not Found' }]}
           onNavigate={navigate}
@@ -273,7 +273,7 @@ export default function CustomerDetail() {
 
   return (
     <>
-      <ContentArea maxWidthClass="max-w-6xl mx-auto">
+      <ContentArea>
         <PageHeader
           breadcrumbs={[{ label: 'Customers', href: '/customers' }, { label: customer.name }]}
           title={customer.name}
