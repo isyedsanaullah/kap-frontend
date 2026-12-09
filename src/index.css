@@ -7,8 +7,8 @@
    1. TAILWIND V4 @theme TOKENS
    ════════════════════════════════════════════════════════════════════ */
 @theme {
-  --font-sans: var(--font-inter), 'Inter', ui-sans-serif, system-ui, sans-serif;
-  --font-inter: 'InterDisplay', var(--font-inter), 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-inter: 'Inter', ui-sans-serif, system-ui, sans-serif;
 
   /* Non-colliding wide breakpoints for Core 2.0 layout steps */
   --breakpoint-3xl: 1719px;
@@ -231,7 +231,7 @@ html.light {
 [data-app],
 [data-app][data-theme="light"] {
   color-scheme: light;
-  font-family: 'InterDisplay', var(--font-inter), 'Inter', ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--font-inter);
 
   /* Neutral Scale */
   --shade-01: #141414;
