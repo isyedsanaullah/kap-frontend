@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Cancel01Icon } from '@hugeicons/core-free-icons';
 import { HugeIcon } from '../icons/HugeIcon';
@@ -6,6 +6,7 @@ import { getAppPortalRoot } from '../../providers/themeContext';
 
 /**
  * Mobile / Tablet Swipeable Bottom Sheet (Android Material-3 feel)
+ * Includes Android Back button (popstate) dismissal without leaving the active route.
  */
 export function BottomSheet({
   open = false,
@@ -14,25 +15,52 @@ export function BottomSheet({
   subtitle,
   footer,
   maxHeightClass = 'max-h-[85dvh]',
+  manageHistory = true,
   children,
 }) {
   const [dragY, setDragY] = useState(0);
   const startYRef = useRef(null);
+  const sheetId = useId();
+  const onCloseRef = useRef(onClose);
+  const closedByPopRef = useRef(false);
 
   useEffect(() => {
-    if (!open) return;
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    if (!open) return undefined;
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
 
+    if (manageHistory) {
+      closedByPopRef.current = false;
+      window.history.pushState({ ...(window.history.state || {}), __kapSheet: sheetId }, '');
+    }
+
     const onKey = (e) => {
-      if (e.key === 'Escape') onClose?.();
+      if (e.key === 'Escape') onCloseRef.current?.();
     };
+    const onPopState = () => {
+      if (manageHistory && window.history.state?.__kapSheet !== sheetId) {
+        closedByPopRef.current = true;
+        onCloseRef.current?.();
+      }
+    };
+
     window.addEventListener('keydown', onKey);
+    if (manageHistory) window.addEventListener('popstate', onPopState);
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', onKey);
+      if (manageHistory) {
+        window.removeEventListener('popstate', onPopState);
+        if (!closedByPopRef.current && window.history.state?.__kapSheet === sheetId) {
+          window.history.back();
+        }
+      }
     };
-  }, [open, onClose]);
+  }, [open, sheetId, manageHistory]);
 
   if (!open) return null;
   const portalRoot = getAppPortalRoot();

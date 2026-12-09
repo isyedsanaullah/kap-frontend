@@ -28,6 +28,8 @@ import ExportDropdown from './ExportDropdown';
 export default function Header({
   pageTitle = 'Dashboard',
   isDashboard = false,
+  isMobile = false,
+  homePath = '/dashboard',
   user,
   avatarUrl = '',
   searchRoutes = [],
@@ -63,13 +65,18 @@ export default function Header({
   const resolvedTitle = !isDashboard && headerConfig?.title ? headerConfig.title : pageTitle;
 
   const handleBack = () => {
-    if (!headerConfig?.backTo) return;
-    if (typeof headerConfig.backTo === 'function') headerConfig.backTo();
-    else onNavigate?.(headerConfig.backTo);
+    if (headerConfig?.backTo) {
+      if (typeof headerConfig.backTo === 'function') headerConfig.backTo();
+      else onNavigate?.(headerConfig.backTo);
+      return;
+    }
+    if (isMobile) {
+      onNavigate?.(homePath);
+    }
   };
 
   const renderNotificationsAndAvatar = () => (
-    <div className="hidden lg:flex items-center gap-2 shrink-0">
+    <div className="hidden md:flex items-center gap-2 shrink-0">
       <button
         type="button"
         onClick={onToggleNotifs}
@@ -120,28 +127,30 @@ export default function Header({
       }`}
     >
       <div className="center-with-sidebar flex items-center justify-between min-h-22 max-md:min-h-16 py-2 gap-3">
-        {/* Left: Intuitive Collapse/Expand Sidebar Icon + Optional Back + Page Title */}
+        {/* Left: Desktop Sidebar Toggle + Back (mobile inner pages or custom backTo) + Page Title */}
         <div className="flex items-center gap-3 max-md:gap-2 min-w-0">
-          <button
-            type="button"
-            onClick={onToggleSidebar}
-            aria-label={sidebarOpen ? 'Close navigation drawer' : sidebarCompact ? 'Expand sidebar' : 'Collapse sidebar'}
-            title={sidebarOpen ? 'Close menu' : sidebarCompact ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="flex items-center justify-center size-11 max-md:size-10 rounded-full bg-b-surface2 border border-s-subtle text-t-secondary hover:text-t-primary hover:border-s-highlight shadow-widget transition-colors shrink-0 cursor-pointer"
-          >
-            <HugeIcon
-              icon={sidebarCompact ? PanelLeftOpenIcon : PanelLeftCloseIcon}
-              size={18}
-              className="hidden xl:block"
-            />
-            <HugeIcon
-              icon={sidebarOpen ? Cancel01Icon : Menu01Icon}
-              size={18}
-              className="xl:hidden"
-            />
-          </button>
+          {!isMobile && (
+            <button
+              type="button"
+              onClick={onToggleSidebar}
+              aria-label={sidebarOpen ? 'Close navigation drawer' : sidebarCompact ? 'Expand sidebar' : 'Collapse sidebar'}
+              title={sidebarOpen ? 'Close menu' : sidebarCompact ? 'Expand sidebar' : 'Collapse sidebar'}
+              className="flex items-center justify-center size-11 max-md:size-10 rounded-full bg-b-surface2 border border-s-subtle text-t-secondary hover:text-t-primary hover:border-s-highlight shadow-widget transition-colors shrink-0 cursor-pointer"
+            >
+              <HugeIcon
+                icon={sidebarCompact ? PanelLeftOpenIcon : PanelLeftCloseIcon}
+                size={18}
+                className="hidden xl:block"
+              />
+              <HugeIcon
+                icon={sidebarOpen ? Cancel01Icon : Menu01Icon}
+                size={18}
+                className="xl:hidden"
+              />
+            </button>
+          )}
 
-          {!isDashboard && headerConfig?.backTo && (
+          {!isDashboard && (headerConfig?.backTo || isMobile) && (
             <button
               type="button"
               onClick={handleBack}
@@ -155,7 +164,7 @@ export default function Header({
 
           <div className="min-w-0">
             <h1 className="truncate text-h5 max-md:text-h6 text-t-primary leading-tight">
-              {resolvedTitle}
+              {isMobile && isDashboard ? 'KAP' : resolvedTitle}
             </h1>
             {isDashboard && (
               <p className="hidden sm:block text-caption text-t-tertiary truncate">{todayLabel}</p>
@@ -189,14 +198,16 @@ export default function Header({
               <HeaderSearch routes={searchRoutes} onNavigate={onNavigate} />
             </div>
 
-            <button
-              type="button"
-              onClick={() => setMobileSearchOpen((p) => !p)}
-              aria-label="Search"
-              className="md:hidden flex items-center justify-center size-10 rounded-full bg-b-surface2 border border-s-subtle text-t-secondary hover:text-t-primary shadow-widget cursor-pointer"
-            >
-              <HugeIcon icon={Search01Icon} size={18} />
-            </button>
+            {!isMobile && (
+              <button
+                type="button"
+                onClick={() => setMobileSearchOpen((p) => !p)}
+                aria-label="Search"
+                className="md:hidden flex items-center justify-center size-10 rounded-full bg-b-surface2 border border-s-subtle text-t-secondary hover:text-t-primary shadow-widget cursor-pointer"
+              >
+                <HugeIcon icon={Search01Icon} size={18} />
+              </button>
+            )}
 
             {renderNotificationsAndAvatar()}
           </div>

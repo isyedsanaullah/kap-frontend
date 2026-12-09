@@ -1,10 +1,12 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { DashboardSquare01Icon, PackageIcon } from '@hugeicons/core-free-icons';
+import { DashboardSquare01Icon, Home01Icon, PackageIcon } from '@hugeicons/core-free-icons';
 import { useAuth } from '../../context/AuthContext';
 import { useSidebar } from '../../context/sidebarState';
 import { useOffline } from '../../context/OfflineContext';
 import HeaderProvider from '../../context/HeaderProvider';
+import { MobileActionsContext } from '../../context/mobileActionsContext';
+import useIsMobile from '../../hooks/useIsMobile';
 import service from '../../api/service';
 import Sidebar from './Sidebar';
 import Header from './Header';
@@ -23,10 +25,17 @@ import {
   getSearchRoutes,
 } from './navConfig';
 
+const MobileReceivePaymentSheet = lazy(() => import('../mobile/MobileReceivePaymentSheet'));
+const MobileSearchSheet = lazy(() => import('../mobile/MobileSearchSheet'));
+const MobileAddStockSheet = lazy(() => import('../mobile/MobileAddStockSheet'));
+const MobileAddCustomerSheet = lazy(() => import('../mobile/MobileAddCustomerSheet'));
+const MobileExportSheet = lazy(() => import('../mobile/MobileExportSheet'));
+
 /**
  * AppShell — Core 2.0 Application Shell for KAP
- * Coordinates HeaderProvider (dynamic per-page header), collapsible Sidebar,
- * Owner Profile Avatar & Theme Dropdown, Notifications Drawer, and fixed MobileBottomBar (< 1024px).
+ * - Desktop / Tablet (>= 768px): Full collapsible Sidebar, Header, Dashboard & all routes unchanged
+ * - Phone (< 768px): Clean Action-First shell without sidebar drawer or More grid,
+ *   5-slot MobileBottomBar (Home, Search, + Sale, Alerts, Profile), and focused action sheets.
  */
 export default function AppShell() {
   const { user, logout } = useAuth();
@@ -39,6 +48,7 @@ export default function AppShell() {
     setMoreOpen,
   } = useSidebar();
   const { isOnline, pendingCount } = useOffline();
+  const isMobile = useIsMobile();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -49,10 +59,14 @@ export default function AppShell() {
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loadingNotif, setLoadingNotif] = useState(false);
+  const [activeSheet, setActiveSheet] = useState({ type: null, payload: null });
+
+  const sheetClosedByPopRef = useRef(false);
 
   const role = user?.role || 'employee';
   const isAdmin = role === 'admin';
   const homePath = isAdmin ? '/dashboard' : '/products';
+  const effectiveHomePath = isMobile ? '/dashboard' : homePath;
   const isDashboard = location.pathname === '/dashboard';
   const pageTitle = getPageTitle(location.pathname);
 
@@ -108,12 +122,65 @@ export default function AppShell() {
     };
   }, [fetchUnread]);
 
+  // Single history guard for all 5 mobile action sheets so Search -> Add Stock / Receive
+  // transitions smoothly and Android Back closes the open sheet without leaving the route.
+  const isActionSheetOpen = Boolean(activeSheet.type);
+  useEffect(() => {
+    if (!isActionSheetOpen) return undefined;
+    sheetClosedByPopRef.current = false;
+    window.history.pushState({ ...(window.history.state || {}), __kapActionSheet: true }, '');
+
+    const onPopState = () => {
+      if (!window.history.state?.__kapActionSheet) {
+        sheetClosedByPopRef.current = true;
+        setActiveSheet({ type: null, payload: null });
+      }
+    };
+
+    window.addEventListener('popstate', onPopState);
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+      if (!sheetClosedByPopRef.current && window.history.state?.__kapActionSheet) {
+        window.history.back();
+      }
+    };
+  }, [isActionSheetOpen]);
+
+  const closeSheet = useCallback(() => {
+    setActiveSheet({ type: null, payload: null });
+  }, []);
+
+  const openSheet = useCallback(
+    (type, payload = null) => {
+      setNotifOpen(false);
+      setProfileOpen(false);
+      setMoreOpen(false);
+      setActiveSheet({ type, payload });
+    },
+    [setMoreOpen]
+  );
+
+  const mobileActions = useMemo(
+    () => ({
+      openReceivePayment: (customer = null) => openSheet('receive', customer),
+      openSearch: () => openSheet('search', null),
+      openAddStock: (product = null) => openSheet('stock', product),
+      openAddCustomer: () => openSheet('customer', null),
+      openExport: () => {
+        if (isAdmin) openSheet('export', null);
+      },
+      closeSheet,
+    }),
+    [openSheet, closeSheet, isAdmin]
+  );
+
   const handleToggleNotifs = useCallback(() => {
     setNotifOpen((prev) => {
       const next = !prev;
       if (next) {
         setProfileOpen(false);
         setMoreOpen(false);
+        setActiveSheet({ type: null, payload: null });
         fetchNotifications();
         fetchUnread();
       }
@@ -129,6 +196,7 @@ export default function AppShell() {
         if (next) {
           setNotifOpen(false);
           setMoreOpen(false);
+          setActiveSheet({ type: null, payload: null });
         }
         return next;
       });
@@ -162,10 +230,12 @@ export default function AppShell() {
 
   const homeTab = useMemo(
     () =>
-      isAdmin
-        ? { to: '/dashboard', label: 'Dashboard', icon: DashboardSquare01Icon }
-        : { to: '/products', label: 'Products', icon: PackageIcon },
-    [isAdmin]
+      isMobile
+        ? { to: '/dashboard', label: 'Home', icon: Home01Icon }
+        : isAdmin
+          ? { to: '/dashboard', label: 'Dashboard', icon: DashboardSquare01Icon }
+          : { to: '/products', label: 'Products', icon: PackageIcon },
+    [isMobile, isAdmin]
   );
 
   const initials = user?.name
@@ -186,113 +256,159 @@ export default function AppShell() {
 
   return (
     <HeaderProvider>
-      <div
-        className={`relative min-h-dvh overflow-x-clip bg-b-surface1 text-t-primary transition-[padding,background-color,color] duration-250 ease-out ${
-          compact ? 'xl:pl-22' : 'xl:pl-85 max-4xl:xl:pl-70 max-3xl:xl:pl-60'
-        }`}
-      >
-        <Sidebar
-          navItems={navItems}
-          activePath={location.pathname}
-          homePath={homePath}
-          onNavigate={navigate}
-          mobileOpen={mobileOpen}
-          onClose={closeSidebar}
-          compact={compact}
-          isOnline={isOnline}
-          pendingCount={pendingCount}
-          company={company}
-        />
+      <MobileActionsContext.Provider value={mobileActions}>
+        <div
+          className={`relative min-h-dvh overflow-x-clip bg-b-surface1 text-t-primary transition-[padding,background-color,color] duration-250 ease-out ${
+            !isMobile
+              ? compact
+                ? 'xl:pl-22'
+                : 'xl:pl-85 max-4xl:xl:pl-70 max-3xl:xl:pl-60'
+              : ''
+          }`}
+        >
+          {!isMobile && (
+            <Sidebar
+              navItems={navItems}
+              activePath={location.pathname}
+              homePath={homePath}
+              onNavigate={navigate}
+              mobileOpen={mobileOpen}
+              onClose={closeSidebar}
+              compact={compact}
+              isOnline={isOnline}
+              pendingCount={pendingCount}
+              company={company}
+            />
+          )}
 
-        {mobileOpen && (
-          <div
-            className="fixed inset-0 z-30 bg-b-surface1/75 backdrop-blur-xs xl:hidden transition-opacity"
-            onClick={closeSidebar}
-            aria-hidden="true"
+          {!isMobile && mobileOpen && (
+            <div
+              className="fixed inset-0 z-30 bg-b-surface1/75 backdrop-blur-xs xl:hidden transition-opacity"
+              onClick={closeSidebar}
+              aria-hidden="true"
+            />
+          )}
+
+          <Header
+            pageTitle={pageTitle}
+            isDashboard={isDashboard}
+            isMobile={isMobile}
+            homePath={effectiveHomePath}
+            user={user}
+            avatarUrl={avatarUrl}
+            searchRoutes={searchRoutes}
+            sidebarCompact={compact}
+            sidebarOpen={mobileOpen}
+            unreadCount={unreadCount}
+            onToggleSidebar={toggleSidebar}
+            onToggleNotifs={handleToggleNotifs}
+            onToggleProfile={() => handleToggleProfile('top')}
+            onNavigate={navigate}
           />
-        )}
 
-        <Header
-          pageTitle={pageTitle}
-          isDashboard={isDashboard}
-          user={user}
-          avatarUrl={avatarUrl}
-          searchRoutes={searchRoutes}
-          sidebarCompact={compact}
-          sidebarOpen={mobileOpen}
-          unreadCount={unreadCount}
-          onToggleSidebar={toggleSidebar}
-          onToggleNotifs={handleToggleNotifs}
-          onToggleProfile={() => handleToggleProfile('top')}
-          onNavigate={navigate}
-        />
+          <div className="lg:pt-22 pt-0 pb-8 max-md:pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))]">
+            <main className="center-with-sidebar pt-2 max-md:pt-1">
+              <ContentArea>
+                <RouteErrorBoundary>
+                  <AppRoutes homePath={effectiveHomePath} isMobile={isMobile} />
+                </RouteErrorBoundary>
+                <DashboardFooter isOnline={isOnline} />
+              </ContentArea>
+            </main>
+          </div>
 
-        <div className="lg:pt-22 pt-0 pb-8 max-lg:pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))]">
-          <main className="center-with-sidebar pt-2 max-md:pt-1">
-            <ContentArea>
-              <RouteErrorBoundary>
-                <AppRoutes homePath={homePath} />
-              </RouteErrorBoundary>
-              <DashboardFooter isOnline={isOnline} />
-            </ContentArea>
-          </main>
+          <MobileBottomBar
+            homeTab={homeTab}
+            activePath={location.pathname}
+            searchOpen={activeSheet.type === 'search'}
+            notifOpen={notifOpen}
+            profileOpen={profileOpen}
+            unreadCount={unreadCount}
+            pendingCount={pendingCount}
+            avatarUrl={avatarUrl}
+            initials={initials}
+            onNavigate={navigate}
+            onOpenSearch={() => openSheet('search')}
+            onToggleNotifs={handleToggleNotifs}
+            onToggleProfile={() => handleToggleProfile('bottom')}
+          />
+
+          {!isMobile && (
+            <MobileMoreSheet
+              open={moreOpen}
+              onClose={() => setMoreOpen(false)}
+              user={user}
+              routes={moreRoutes}
+              isOnline={isOnline}
+              pendingCount={pendingCount}
+              onNavigate={navigate}
+              onSignOut={handleSignOut}
+            />
+          )}
+
+          <NotificationsDrawer
+            open={notifOpen}
+            onClose={() => setNotifOpen(false)}
+            items={notifications}
+            loading={loadingNotif}
+            hideViewAll={isMobile}
+            onMarkRead={handleMarkRead}
+            onMarkAllRead={handleMarkAllRead}
+            onViewAll={() => {
+              setNotifOpen(false);
+              navigate('/notifications');
+            }}
+          />
+
+          <ProfileMenu
+            open={profileOpen}
+            onClose={() => setProfileOpen(false)}
+            user={user}
+            avatarUrl={avatarUrl}
+            isAdmin={isAdmin}
+            anchor={profileAnchor}
+            pendingCount={pendingCount}
+            showDraftsLink={isMobile || pendingCount > 0}
+            onNavigate={navigate}
+            onSignOut={handleSignOut}
+          />
+
+          <Suspense fallback={null}>
+            {activeSheet.type === 'receive' && (
+              <MobileReceivePaymentSheet
+                open
+                manageHistory={false}
+                initialCustomer={activeSheet.payload}
+                onClose={closeSheet}
+              />
+            )}
+            {activeSheet.type === 'search' && (
+              <MobileSearchSheet
+                open
+                manageHistory={false}
+                onClose={closeSheet}
+                onNavigate={navigate}
+                onSelectAddStock={(product) => openSheet('stock', product)}
+                onSelectReceivePayment={(customer) => openSheet('receive', customer)}
+              />
+            )}
+            {activeSheet.type === 'stock' && (
+              <MobileAddStockSheet
+                open
+                manageHistory={false}
+                initialProduct={activeSheet.payload}
+                onClose={closeSheet}
+              />
+            )}
+            {activeSheet.type === 'customer' && (
+              <MobileAddCustomerSheet open manageHistory={false} onClose={closeSheet} />
+            )}
+            {isAdmin && activeSheet.type === 'export' && (
+              <MobileExportSheet open manageHistory={false} onClose={closeSheet} />
+            )}
+          </Suspense>
         </div>
-
-        <MobileBottomBar
-          homeTab={homeTab}
-          activePath={location.pathname}
-          moreOpen={moreOpen}
-          notifOpen={notifOpen}
-          profileOpen={profileOpen}
-          unreadCount={unreadCount}
-          moreBadgeCount={pendingCount}
-          avatarUrl={avatarUrl}
-          initials={initials}
-          onNavigate={navigate}
-          onOpenMore={() => {
-            setNotifOpen(false);
-            setProfileOpen(false);
-            setMoreOpen(true);
-          }}
-          onToggleNotifs={handleToggleNotifs}
-          onToggleProfile={() => handleToggleProfile('bottom')}
-        />
-
-        <MobileMoreSheet
-          open={moreOpen}
-          onClose={() => setMoreOpen(false)}
-          user={user}
-          routes={moreRoutes}
-          isOnline={isOnline}
-          pendingCount={pendingCount}
-          onNavigate={navigate}
-          onSignOut={handleSignOut}
-        />
-
-        <NotificationsDrawer
-          open={notifOpen}
-          onClose={() => setNotifOpen(false)}
-          items={notifications}
-          loading={loadingNotif}
-          onMarkRead={handleMarkRead}
-          onMarkAllRead={handleMarkAllRead}
-          onViewAll={() => {
-            setNotifOpen(false);
-            navigate('/notifications');
-          }}
-        />
-
-        <ProfileMenu
-          open={profileOpen}
-          onClose={() => setProfileOpen(false)}
-          user={user}
-          avatarUrl={avatarUrl}
-          isAdmin={isAdmin}
-          anchor={profileAnchor}
-          onNavigate={navigate}
-          onSignOut={handleSignOut}
-        />
-      </div>
+      </MobileActionsContext.Provider>
     </HeaderProvider>
   );
 }

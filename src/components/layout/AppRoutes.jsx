@@ -5,6 +5,7 @@ import { EmptyState } from '../shared/EmptyState';
 import { Card } from '../ui/Card';
 
 const Dashboard = lazy(() => import('../../pages/Dashboard'));
+const MobileHome = lazy(() => import('../../pages/mobile/MobileHome'));
 const Products = lazy(() => import('../../pages/products/Products'));
 const ProductNew = lazy(() => import('../../pages/products/ProductNew'));
 const ProductDetail = lazy(() => import('../../pages/products/ProductDetail'));
@@ -42,12 +43,12 @@ function NotFoundView({ homePath = '/dashboard' }) {
   );
 }
 
-export default function AppRoutes({ homePath = '/dashboard' }) {
+export default function AppRoutes({ homePath = '/dashboard', isMobile = false }) {
   return (
     <Suspense fallback={<BrandPulseLoader />}>
       <Routes>
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
-        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/dashboard" element={isMobile ? <MobileHome /> : <Dashboard />} />
 
         {/* Products */}
         <Route path="/products" element={<Products />} />

@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Cancel01Icon,
@@ -19,23 +19,48 @@ export function NotificationsDrawer({
   onClose,
   items = [],
   loading = false,
+  hideViewAll = false,
   onMarkRead,
   onMarkAllRead,
   onViewAll,
 }) {
+  const sheetId = useId();
+  const onCloseRef = useRef(onClose);
+  const closedByPopRef = useRef(false);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
   useEffect(() => {
     if (!open) return undefined;
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+
+    closedByPopRef.current = false;
+    window.history.pushState({ ...(window.history.state || {}), __kapSheet: sheetId }, '');
+
     const onKey = (e) => {
-      if (e.key === 'Escape') onClose?.();
+      if (e.key === 'Escape') onCloseRef.current?.();
     };
+    const onPopState = () => {
+      if (window.history.state?.__kapSheet !== sheetId) {
+        closedByPopRef.current = true;
+        onCloseRef.current?.();
+      }
+    };
+
     window.addEventListener('keydown', onKey);
+    window.addEventListener('popstate', onPopState);
     return () => {
       document.body.style.overflow = prev;
       window.removeEventListener('keydown', onKey);
+      window.removeEventListener('popstate', onPopState);
+      if (!closedByPopRef.current && window.history.state?.__kapSheet === sheetId) {
+        window.history.back();
+      }
     };
-  }, [open, onClose]);
+  }, [open, sheetId]);
 
   if (!open) return null;
   const portalRoot = getAppPortalRoot();
@@ -108,11 +133,13 @@ export function NotificationsDrawer({
           )}
         </div>
 
-        <div className="p-4 border-t border-s-subtle shrink-0">
-          <Button variant="white" fullWidth onClick={onViewAll}>
-            View all notifications
-          </Button>
-        </div>
+        {!hideViewAll && (
+          <div className="p-4 border-t border-s-subtle shrink-0">
+            <Button variant="white" fullWidth onClick={onViewAll}>
+              View all notifications
+            </Button>
+          </div>
+        )}
       </div>
     </div>
   );

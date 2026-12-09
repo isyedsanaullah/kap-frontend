@@ -1,5 +1,7 @@
+import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
+  CloudUploadIcon,
   Logout03Icon,
   Moon02Icon,
   Settings01Icon,
@@ -19,10 +21,46 @@ export function ProfileMenu({
   avatarUrl = '',
   isAdmin,
   anchor = 'top',
+  pendingCount = 0,
+  showDraftsLink = false,
   onNavigate,
   onSignOut,
 }) {
   const { theme, setTheme } = useTheme();
+  const sheetId = useId();
+  const onCloseRef = useRef(onClose);
+  const closedByPopRef = useRef(false);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    closedByPopRef.current = false;
+    window.history.pushState({ ...(window.history.state || {}), __kapSheet: sheetId }, '');
+
+    const onKey = (e) => {
+      if (e.key === 'Escape') onCloseRef.current?.();
+    };
+    const onPopState = () => {
+      if (window.history.state?.__kapSheet !== sheetId) {
+        closedByPopRef.current = true;
+        onCloseRef.current?.();
+      }
+    };
+
+    window.addEventListener('keydown', onKey);
+    window.addEventListener('popstate', onPopState);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('popstate', onPopState);
+      if (!closedByPopRef.current && window.history.state?.__kapSheet === sheetId) {
+        window.history.back();
+      }
+    };
+  }, [open, sheetId]);
+
   if (!open) return null;
   const portalRoot = getAppPortalRoot();
 
@@ -83,6 +121,26 @@ export function ProfileMenu({
             >
               <HugeIcon icon={UserIcon} size={18} />
               <span>My Profile</span>
+            </button>
+          )}
+          {showDraftsLink && (
+            <button
+              type="button"
+              onClick={() => {
+                onNavigate?.('/drafts');
+                onClose?.();
+              }}
+              className="group flex w-full items-center justify-between gap-3 h-11 px-3.5 rounded-2xl text-button text-t-secondary hover:bg-b-highlight hover:text-t-primary cursor-pointer"
+            >
+              <span className="flex items-center gap-3">
+                <HugeIcon icon={CloudUploadIcon} size={18} />
+                <span>Offline Drafts</span>
+              </span>
+              {pendingCount > 0 && (
+                <span className="px-2 py-0.5 text-[11px] font-bold rounded-full bg-[#F97316]/15 text-[#B45309] dark:text-[#FB923C] tabular-nums">
+                  {pendingCount}
+                </span>
+              )}
             </button>
           )}
           <button
