@@ -29,7 +29,7 @@ export default function MobileReceivePaymentModal({
   const [loadingCustomers, setLoadingCustomers] = useState(!initialCustomer);
   const [search, setSearch] = useState('');
   const [form, setForm] = useState({ amount: '', paymentMethod: 'Cash', note: '' });
-  const [padOpen, setPadOpen] = useState(Boolean(initialCustomer));
+  const [padOpen, setPadOpen] = useState(false);
   const [amountError, setAmountError] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -244,6 +244,7 @@ export default function MobileReceivePaymentModal({
       subheader={subheader}
       footer={footer}
       dock={dock}
+      onDismissPad={padOpen ? () => setPadOpen(false) : null}
     >
       {!selectedCustomer ? (
         loadingCustomers ? (
@@ -270,7 +271,7 @@ export default function MobileReceivePaymentModal({
                     setSelectedCustomer(customer);
                     setAmountError('');
                     setError('');
-                    setPadOpen(true);
+                    setPadOpen(false);
                   }}
                   className="kcalm-row bg-b-surface2 w-full text-left flex items-center justify-between gap-3"
                 >
@@ -325,6 +326,7 @@ export default function MobileReceivePaymentModal({
 
           <div
             ref={amountFieldRef}
+            data-numpad-field="true"
             onClick={openAmountPad}
             className={`kf-field bg-b-surface2 cursor-pointer ${
               amountError ? 'kf-err' : padOpen ? 'kf-active' : ''

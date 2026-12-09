@@ -1180,30 +1180,12 @@ html[data-theme="dark"] [data-app]:not([data-theme="light"]) {
   box-shadow: 0 0 0 rgb(100 116 139 / 0.14);
 }
 .kpad {
-  padding: 8px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+  padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid rgb(100 116 139 / 0.22);
   -webkit-backdrop-filter: blur(18px);
   backdrop-filter: blur(18px);
   animation: kglass-in 0.22s ease-out backwards;
 }
-.kpad-top {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 8px;
-}
-.kpad-done {
-  display: grid;
-  place-items: center;
-  min-width: 56px;
-  min-height: 44px;
-  border-radius: 14px;
-  background: #0f6b4f;
-  color: #fff;
-  box-shadow: 0 3px 0 #063326;
-  transition: transform 0.1s, box-shadow 0.1s;
-  -webkit-tap-highlight-color: transparent;
-}
-.kpad-done:active { transform: translateY(3px); box-shadow: 0 0 0 #063326; }
 .kpad-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1275,6 +1257,24 @@ html[data-theme="dark"] [data-app]:not([data-theme="light"]) {
 .kai-btn:active .kai-swap { transform: scaleX(-1); }
 .kai-spin { animation: kai-rot 0.7s linear infinite; }
 @keyframes kai-rot { to { transform: rotate(360deg); } }
+
+.kcat-list {
+  margin-top: 8px;
+  max-height: 196px;
+  overflow-y: auto;
+  border-radius: 16px;
+  border: 1px solid rgb(100 116 139 / 0.25);
+  box-shadow: 0 8px 18px -6px rgb(0 0 0 / 0.28);
+  padding: 6px;
+}
+.kcat-item {
+  min-height: 44px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  transition: background-color 0.1s;
+  -webkit-tap-highlight-color: transparent;
+}
+.kcat-item:active { background: rgb(100 116 139 / 0.16); }
 
 @media (prefers-reduced-motion: reduce) {
   .kpad, .kai-draw, .kai-drop, .kai-turn, .kai-swap, .kai-btn, .kpad-key, .kcalm-row {

@@ -30,6 +30,7 @@ const MobileReceivePaymentModal = lazy(() => import('../../pages/mobile/MobileRe
 const MobileSearchSheet = lazy(() => import('../mobile/MobileSearchSheet'));
 const MobileAddStockSheet = lazy(() => import('../mobile/MobileAddStockSheet'));
 const MobileAddCustomerSheet = lazy(() => import('../mobile/MobileAddCustomerSheet'));
+const MobileAddProductModal = lazy(() => import('../../pages/mobile/MobileAddProductModal'));
 const MobileExportModal = lazy(() => import('../../pages/mobile/MobileExportModal'));
 
 /**
@@ -167,6 +168,7 @@ export default function AppShell() {
       openSearch: () => openSheet('search', null),
       openAddStock: (product = null) => openSheet('stock', product),
       openAddCustomer: () => openSheet('customer', null),
+      openAddProduct: () => openSheet('product', null),
       openExport: () => {
         if (isAdmin) openSheet('export', null);
       },
@@ -432,6 +434,9 @@ export default function AppShell() {
             )}
             {activeSheet.type === 'customer' && (
               <MobileAddCustomerSheet open manageHistory={false} onClose={closeSheet} />
+            )}
+            {activeSheet.type === 'product' && (
+              <MobileAddProductModal open manageHistory={false} onClose={closeSheet} />
             )}
             {isAdmin && activeSheet.type === 'export' && (
               <MobileExportModal onClose={closeSheet} onDownload={handleMobilePdfExport} />

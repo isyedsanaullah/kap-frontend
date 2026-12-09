@@ -91,29 +91,12 @@ export default function NumberPad({ open, value, decimals = 2, onChange, onDone 
   };
 
   return (
-    <div role="region" aria-label="Number keypad" className="kpad bg-b-surface2/95">
-      <div className="kpad-top">
-        <button
-          type="button"
-          onClick={() => {
-            navigator.vibrate?.(6);
-            onDone?.();
-          }}
-          aria-label="Done"
-          className="kpad-done"
-        >
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
-            <path
-              d="M5 12.5l4.5 4.5L19 7.5"
-              stroke="currentColor"
-              strokeWidth="2.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </button>
-      </div>
-
+    <div
+      role="region"
+      aria-label="Number keypad"
+      data-numpad="true"
+      className="kpad bg-b-surface2/95"
+    >
       <div className="kpad-grid">
         {DIGITS.map((d) => (
           <button

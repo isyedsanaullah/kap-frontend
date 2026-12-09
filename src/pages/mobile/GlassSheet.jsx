@@ -10,17 +10,27 @@ export default function GlassSheet({
   subheader = null,
   footer = null,
   dock = null,
+  onDismissPad = null,
   manageHistory = false,
   children,
 }) {
   const closeRef = useRef(null);
   const onCloseRef = useRef(onClose);
   const closedByPopRef = useRef(false);
+  const ignoreScrollUntilRef = useRef(0);
+  const touchStartYRef = useRef(null);
   const viewportBox = useVisibleViewport();
+  const hasDismissPad = Boolean(onDismissPad);
 
   useEffect(() => {
     onCloseRef.current = onClose;
   }, [onClose]);
+
+  useEffect(() => {
+    if (hasDismissPad) {
+      ignoreScrollUntilRef.current = Date.now() + 420;
+    }
+  }, [hasDismissPad]);
 
   useEffect(() => {
     const previousFocus = document.activeElement;
@@ -57,6 +67,12 @@ export default function GlassSheet({
 
   const portalRoot = getAppPortalRoot() || document.body;
 
+  const dismissIfReady = () => {
+    if (onDismissPad && Date.now() > ignoreScrollUntilRef.current) {
+      onDismissPad();
+    }
+  };
+
   return createPortal(
     <div
       role="dialog"
@@ -65,7 +81,17 @@ export default function GlassSheet({
       style={viewportBox || undefined}
       className="kglass bg-b-surface1/60 text-t-primary"
     >
-      <div className="kglass-page">
+      <div
+        className="kglass-page"
+        onPointerDown={(e) => {
+          if (
+            onDismissPad &&
+            !e.target.closest('[data-numpad-field], [data-numpad], .kglass-foot, .kglass-close')
+          ) {
+            onDismissPad();
+          }
+        }}
+      >
         <header className="kglass-head">
           <h2 className="text-[28px] font-extrabold tracking-tight">{title}</h2>
           <button
@@ -87,7 +113,24 @@ export default function GlassSheet({
           </button>
         </header>
         {subheader ? <div className="kglass-sub">{subheader}</div> : null}
-        <div className="kglass-scroll">{children}</div>
+        <div
+          className="kglass-scroll"
+          onScroll={dismissIfReady}
+          onWheel={dismissIfReady}
+          onTouchStart={(e) => {
+            touchStartYRef.current = e.touches?.[0]?.clientY ?? null;
+          }}
+          onTouchMove={(e) => {
+            if (!onDismissPad || touchStartYRef.current === null) return;
+            const y = e.touches?.[0]?.clientY;
+            if (typeof y === 'number' && Math.abs(y - touchStartYRef.current) > 10) {
+              touchStartYRef.current = null;
+              onDismissPad();
+            }
+          }}
+        >
+          {children}
+        </div>
         {footer ? <footer className="kglass-foot">{footer}</footer> : null}
         {dock ? <div className="kglass-dock">{dock}</div> : null}
       </div>

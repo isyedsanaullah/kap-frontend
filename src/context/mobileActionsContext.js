@@ -7,6 +7,7 @@ export const MobileActionsContext = createContext({
   openSearch: noop,
   openAddStock: noop,
   openAddCustomer: noop,
+  openAddProduct: noop,
   openExport: noop,
   closeSheet: noop,
 });

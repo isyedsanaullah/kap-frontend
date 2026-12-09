@@ -18,7 +18,8 @@ export default function MobileHome() {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { isOnline, pendingCount, failedCount } = useOffline();
-  const { openReceivePayment, openAddStock, openAddCustomer, openExport } = useMobileActions();
+  const { openReceivePayment, openAddStock, openAddCustomer, openAddProduct, openExport } =
+    useMobileActions();
 
   const isAdmin = user?.role === 'admin';
   const totalDraftIssues = pendingCount + failedCount;
@@ -57,7 +58,7 @@ export default function MobileHome() {
         onReceivePayment={() => openReceivePayment()}
         onAddStock={() => openAddStock()}
         onAddCustomer={() => openAddCustomer()}
-        onAddProduct={() => navigate('/products/new')}
+        onAddProduct={() => openAddProduct()}
         onExport={() => openExport()}
       />
 
