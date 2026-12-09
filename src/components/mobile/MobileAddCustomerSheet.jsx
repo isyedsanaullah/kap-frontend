@@ -5,7 +5,7 @@ import { useOffline } from '../../context/OfflineContext';
 import { cacheCustomer } from '../../db/localDB';
 import { BottomSheet, Button } from '../ui';
 import { AlertBox } from '../shared/AlertBox';
-import { useToast } from '../shared/toastContext';
+import { pop } from '../../pages/mobile/pop';
 import CustomerFormFields from '../../features/customers/components/CustomerFormFields';
 
 /**
@@ -14,7 +14,6 @@ import CustomerFormFields from '../../features/customers/components/CustomerForm
  */
 export default function MobileAddCustomerSheet({ open = true, manageHistory = true, onClose }) {
   const { isOnline, addDraft, DRAFT_TYPES } = useOffline();
-  const { toast } = useToast();
 
   const [form, setForm] = useState({ name: '', phone: '', address: '', companyName: '' });
   const [error, setError] = useState('');
@@ -56,7 +55,7 @@ export default function MobileAddCustomerSheet({ open = true, manageHistory = tr
           payload,
           `New Customer: ${payload.name}`
         );
-        toast.info('Customer saved as offline draft');
+        pop.draft('Customer saved as offline draft');
         window.dispatchEvent(new CustomEvent('kap-mobile-refresh'));
         onClose?.();
         return;
@@ -64,13 +63,13 @@ export default function MobileAddCustomerSheet({ open = true, manageHistory = tr
 
       const created = await service.createCustomer(payload);
       await cacheCustomer(created);
-      toast.success('Customer added successfully');
+      pop.added('Customer added successfully');
       window.dispatchEvent(new CustomEvent('kap-mobile-refresh'));
       onClose?.();
     } catch (err) {
       const msg = err?.response?.data?.message || 'Failed to add customer. Please try again.';
       setError(msg);
-      toast.error(msg);
+      pop.error(msg);
     } finally {
       inFlightRef.current = false;
       setSubmitting(false);

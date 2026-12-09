@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import GlassSheet from './GlassSheet';
+import { pop } from './pop';
 
 // id is passed to onDownload. Add one line here for each PDF export in the app.
 const REPORTS = [
@@ -124,8 +125,10 @@ export default function MobileExportModal({ onClose, onDownload }) {
     setFailed(false);
     try {
       await onDownload?.(id, range);
+      pop.downloaded('PDF downloaded');
     } catch {
       setFailed(true);
+      pop.error('Couldn’t create the PDF. Try again.');
     } finally {
       setBusy(null);
     }

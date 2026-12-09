@@ -15,6 +15,7 @@ import { DashboardFooter } from './Footers';
 import MobileBottomBar from './MobileBottomBar';
 import MobileMoreSheet from './MobileMoreSheet';
 import NotificationsDrawer from './NotificationsDrawer';
+import PopHost from '../../pages/mobile/PopToast';
 import ProfileMenu from './ProfileMenu';
 import RouteErrorBoundary from './RouteErrorBoundary';
 import AppRoutes from './AppRoutes';
@@ -436,6 +437,8 @@ export default function AppShell() {
               <MobileExportModal onClose={closeSheet} onDownload={handleMobilePdfExport} />
             )}
           </Suspense>
+
+          {isMobile && <PopHost />}
         </div>
       </MobileActionsContext.Provider>
     </HeaderProvider>

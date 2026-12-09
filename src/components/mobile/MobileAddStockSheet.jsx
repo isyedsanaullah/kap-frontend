@@ -14,7 +14,7 @@ import { BottomSheet, Button, Field, Label } from '../ui';
 import { AlertBox } from '../shared/AlertBox';
 import { EmptyState } from '../shared/EmptyState';
 import { HugeIcon } from '../icons/HugeIcon';
-import { useToast } from '../shared/toastContext';
+import { pop } from '../../pages/mobile/pop';
 
 const fmt = (v) => (Number(v) || 0).toLocaleString();
 
@@ -32,7 +32,6 @@ const stockBadge = (stock) => {
  */
 export default function MobileAddStockSheet({ open = true, initialProduct = null, manageHistory = true, onClose }) {
   const { isOnline, addDraft, DRAFT_TYPES } = useOffline();
-  const { toast } = useToast();
 
   const [selectedProduct, setSelectedProduct] = useState(initialProduct);
   const [products, setProducts] = useState([]);
@@ -121,7 +120,7 @@ export default function MobileAddStockSheet({ open = true, initialProduct = null
           `Add ${qty} stock to ${selectedProduct.name}`
         );
         await cacheProduct({ ...selectedProduct, stock: newStock });
-        toast.info('Stock update saved as offline draft');
+        pop.draft('Stock update saved as offline draft');
         window.dispatchEvent(new CustomEvent('kap-mobile-refresh'));
         onClose?.();
         return;
@@ -129,13 +128,13 @@ export default function MobileAddStockSheet({ open = true, initialProduct = null
 
       const updated = await service.addStock(selectedProduct._id, payload);
       await cacheProduct(updated?.product || { ...selectedProduct, stock: newStock });
-      toast.success(`Added ${qty} units to ${selectedProduct.name}`);
+      pop.added(`Added ${qty} units to ${selectedProduct.name}`);
       window.dispatchEvent(new CustomEvent('kap-mobile-refresh'));
       onClose?.();
     } catch (err) {
       const msg = err?.response?.data?.message || 'Failed to add stock. Try again.';
       setError(msg);
-      toast.error(msg);
+      pop.error(msg);
     } finally {
       inFlightRef.current = false;
       setSubmitting(false);

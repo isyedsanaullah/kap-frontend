@@ -1,36 +1,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ArrowLeft01Icon,
-  ArrowRight01Icon,
-  Cancel01Icon,
-  MoneyReceive01Icon,
-  Search01Icon,
-} from '@hugeicons/core-free-icons';
 import service from '../../api/service';
 import { useOffline } from '../../context/OfflineContext';
 import { getCachedCustomers } from '../../db/localDB';
-import { BottomSheet, Button, Label } from '../../components/ui';
-import { AlertBox } from '../../components/shared/AlertBox';
-import { EmptyState } from '../../components/shared/EmptyState';
-import { HugeIcon } from '../../components/icons/HugeIcon';
-import { useToast } from '../../components/shared/toastContext';
-import ReceivePaymentForm from '../../features/customers/components/ReceivePaymentForm';
+import GlassSheet from './GlassSheet';
+import { pop } from './pop';
 
 const fmt = (v) => (Number(v) || 0).toLocaleString();
+const METHODS = ['Cash', 'Online'];
 
 /**
- * 1-Tap Mobile Receive Payment Modal
- * - Step 1: Search & pick customer (customers with due balance prioritized, works offline via cache)
- * - Step 2: Reuses ReceivePaymentForm + supports online submit & offline draft queuing
+ * Phone Receive Payment modal (GlassSheet).
+ * - Desktop (`>= 768px`) continues using ReceivePaymentForm untouched.
  */
 export default function MobileReceivePaymentModal({
   open = true,
   initialCustomer = null,
-  manageHistory = true,
+  manageHistory = false,
   onClose,
 }) {
   const { isOnline, addDraft, DRAFT_TYPES } = useOffline();
-  const { toast } = useToast();
 
   const [selectedCustomer, setSelectedCustomer] = useState(initialCustomer);
   const [customers, setCustomers] = useState([]);
@@ -114,149 +102,119 @@ export default function MobileReceivePaymentModal({
           payload,
           `Receive PKR ${fmt(amt)} from ${selectedCustomer.name}`
         );
-        toast.info('Payment saved as offline draft');
+        pop.draft('Payment saved as offline draft');
         window.dispatchEvent(new CustomEvent('kap-mobile-refresh'));
         onClose?.();
         return;
       }
 
       await service.receivePayment(payload);
-      toast.success('Payment recorded and allocated.');
+      pop.added(`Received PKR ${fmt(amt)}`);
       window.dispatchEvent(new CustomEvent('kap-mobile-refresh'));
       onClose?.();
     } catch (err) {
       const msg = err?.response?.data?.message || 'Failed to record payment. Please try again.';
       setError(msg);
-      toast.error(msg);
+      pop.error(msg);
     } finally {
       inFlightRef.current = false;
       setSubmitting(false);
     }
   };
 
+  if (!open) return null;
+
+  const footer = selectedCustomer ? (
+    <>
+      <button
+        type="button"
+        disabled={submitting}
+        onClick={() => {
+          setSelectedCustomer(null);
+          setError('');
+        }}
+        className="kf-key bg-b-surface2 text-t-primary shrink-0"
+      >
+        Change
+      </button>
+      <button
+        type="submit"
+        form="mobile-receive-payment-form"
+        disabled={submitting || !(Number(form.amount) > 0)}
+        className="kf-key kf-on flex-1"
+      >
+        {submitting ? 'Saving...' : isOnline ? 'Confirm' : 'Save Draft'}
+      </button>
+    </>
+  ) : null;
+
   return (
-    <BottomSheet
-      open={open}
+    <GlassSheet
+      title="Receive Payment"
       manageHistory={manageHistory}
       onClose={submitting ? undefined : onClose}
-      title="Receive Payment"
-      subtitle={
-        selectedCustomer
-          ? `Collecting from ${selectedCustomer.name}`
-          : 'Select a customer to record collection'
-      }
-      maxHeightClass="max-h-[90dvh]"
-      footer={
-        selectedCustomer ? (
-          <div className="flex items-center justify-between gap-2.5 w-full">
-            <Button
-              type="button"
-              variant="stroke"
-              icon={ArrowLeft01Icon}
-              disabled={submitting}
-              onClick={() => {
-                setSelectedCustomer(null);
-                setError('');
-              }}
-            >
-              Change
-            </Button>
-            <div className="flex items-center gap-2">
-              <Button type="button" variant="stroke" disabled={submitting} onClick={onClose}>
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                form="mobile-receive-payment-form"
-                variant="primary"
-                icon={MoneyReceive01Icon}
-                loading={submitting}
-                disabled={submitting || !(Number(form.amount) > 0)}
-              >
-                {submitting ? 'Saving...' : isOnline ? 'Confirm' : 'Save Draft'}
-              </Button>
-            </div>
-          </div>
-        ) : undefined
-      }
+      footer={footer}
     >
       {!selectedCustomer ? (
-        <div className="space-y-3.5">
-          <div className="relative flex items-center h-12 px-4 rounded-3xl bg-b-surface1 border border-s-stroke2 text-body-2 text-t-primary focus-within:border-s-focus">
-            <HugeIcon icon={Search01Icon} size={18} className="mr-2.5 shrink-0" />
+        <div className="space-y-4">
+          <label className="kf-field bg-b-surface2">
+            <span className="block text-caption text-t-secondary">Customer</span>
             <input
               ref={searchInputRef}
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search customer name, phone, company..."
-              aria-label="Search customer"
-              className="w-full min-w-0 bg-transparent outline-none placeholder:text-t-tertiary"
+              placeholder="Search name, phone or company"
+              className="mt-1 w-full bg-transparent text-[16px] font-bold text-t-primary placeholder:text-t-tertiary focus:outline-none"
             />
-            {search && (
-              <button
-                type="button"
-                onClick={() => setSearch('')}
-                aria-label="Clear customer search"
-                className="p-1 rounded-full text-t-secondary hover:text-t-primary cursor-pointer"
-              >
-                <HugeIcon icon={Cancel01Icon} size={15} tone="inherit" />
-              </button>
-            )}
-          </div>
-
-          {!isOnline && (
-            <AlertBox
-              variant="info"
-              title="Offline Mode"
-              description="Payments recorded offline will queue in Offline Drafts and sync when online."
-            />
-          )}
+          </label>
 
           {loadingCustomers ? (
-            <div className="space-y-2 py-2">
+            <div className="space-y-2.5">
               {[1, 2, 3, 4].map((i) => (
-                <div
-                  key={i}
-                  className="h-16 rounded-2xl bg-b-surface1 animate-pulse border border-s-subtle"
-                />
+                <div key={i} className="h-16 rounded-[18px] bg-b-surface2/70 animate-pulse" />
               ))}
             </div>
           ) : filteredCustomers.length === 0 ? (
-            <EmptyState
-              icon={MoneyReceive01Icon}
-              title="No matching customers"
-              description="Try another name or phone number."
-            />
+            <p className="py-8 text-center text-[15px] font-semibold text-t-secondary">
+              {search.trim() ? 'No matching customers.' : 'No customers found.'}
+            </p>
           ) : (
-            <div className="space-y-2">
-              {filteredCustomers.map((c) => {
-                const due = Number(c.dueRemainings) || 0;
+            <div className="space-y-3">
+              {filteredCustomers.map((customer) => {
+                const due = Number(customer.dueRemainings) || 0;
+                const subtitle = [customer.companyName, customer.phone].filter(Boolean).join(' · ');
                 return (
                   <button
-                    key={c._id}
+                    key={customer._id}
                     type="button"
                     onClick={() => {
-                      setSelectedCustomer(c);
-                      setForm({ amount: '', paymentMethod: 'Cash', note: '' });
+                      navigator.vibrate?.(6);
+                      setSelectedCustomer(customer);
                       setError('');
                     }}
-                    className="w-full flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-b-surface1 border border-s-subtle hover:border-s-highlight text-left active:scale-[0.99] transition-transform cursor-pointer"
+                    className={`kact-slip w-full text-left flex items-center justify-between gap-3 ${
+                      due > 0 ? 'kact-partial' : 'bg-b-surface2'
+                    }`}
                   >
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sub-title-2 font-bold text-t-primary truncate">
-                        {c.name}
-                      </p>
-                      <p className="text-caption text-t-secondary truncate mt-0.5">
-                        {c.companyName || c.phone || 'No contact info'}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <Label variant={due > 0 ? 'yellow' : 'green'}>
-                        {due > 0 ? `Due PKR ${fmt(due)}` : 'Clear'}
-                      </Label>
-                      <HugeIcon icon={ArrowRight01Icon} size={16} tone="muted" />
-                    </div>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[16px] font-extrabold text-t-primary truncate">
+                        {customer.name}
+                      </span>
+                      {subtitle ? (
+                        <span className="block text-caption text-t-secondary truncate mt-0.5">
+                          {subtitle}
+                        </span>
+                      ) : null}
+                    </span>
+                    {due > 0 ? (
+                      <span className="shrink-0 text-right">
+                        <span className="block text-[14px] font-extrabold text-[#a9581a] dark:text-[#fbbf24]">
+                          PKR {fmt(due)}
+                        </span>
+                        <span className="block text-[11px] font-semibold text-t-secondary">Due</span>
+                      </span>
+                    ) : null}
                   </button>
                 );
               })}
@@ -265,22 +223,79 @@ export default function MobileReceivePaymentModal({
         </div>
       ) : (
         <form id="mobile-receive-payment-form" onSubmit={handleSubmit} className="space-y-4">
-          {error && <AlertBox variant="danger" title="Payment Error" description={error} />}
-          {!isOnline && (
-            <AlertBox
-              variant="info"
-              title="Offline Mode"
-              description="Will be saved to Offline Drafts and synced when connected."
+          <div className="kf-field bg-b-surface2 flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <span className="block text-caption text-t-secondary">Customer</span>
+              <span className="block mt-1 text-[17px] font-extrabold text-t-primary truncate">
+                {selectedCustomer.name}
+              </span>
+            </div>
+            {(Number(selectedCustomer.dueRemainings) || 0) > 0 ? (
+              <div className="shrink-0 text-right">
+                <span className="block text-caption text-t-secondary">Due</span>
+                <span className="block mt-1 text-[15px] font-extrabold text-[#a9581a] dark:text-[#fbbf24]">
+                  PKR {fmt(selectedCustomer.dueRemainings)}
+                </span>
+              </div>
+            ) : null}
+          </div>
+
+          {error ? (
+            <p role="alert" className="text-[14px] font-bold text-[#dc2626]">
+              {error}
+            </p>
+          ) : null}
+
+          <label className="kf-field bg-b-surface2">
+            <span className="block text-caption text-t-secondary">Amount (PKR)</span>
+            <input
+              type="number"
+              inputMode="decimal"
+              min="1"
+              step="any"
+              required
+              autoFocus
+              value={form.amount}
+              onChange={(e) => setForm((f) => ({ ...f, amount: e.target.value }))}
+              placeholder="0"
+              className="mt-1 w-full bg-transparent text-[24px] font-extrabold text-t-primary placeholder:text-t-tertiary focus:outline-none"
             />
-          )}
-          <ReceivePaymentForm
-            customer={selectedCustomer}
-            form={form}
-            onChange={setForm}
-            disabled={submitting}
-          />
+          </label>
+
+          <div>
+            <span className="block px-1 mb-2 text-caption font-semibold text-t-secondary">
+              Method
+            </span>
+            <div className="grid grid-cols-2 gap-3">
+              {METHODS.map((method) => {
+                const active = form.paymentMethod === method;
+                return (
+                  <button
+                    key={method}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setForm((f) => ({ ...f, paymentMethod: method }))}
+                    className={`kf-key ${active ? 'kf-on' : 'bg-b-surface2 text-t-primary'}`}
+                  >
+                    {method}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <label className="kf-field bg-b-surface2">
+            <span className="block text-caption text-t-secondary">Note</span>
+            <input
+              type="text"
+              value={form.note}
+              onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))}
+              placeholder="Optional note"
+              className="mt-1 w-full bg-transparent text-[16px] font-semibold text-t-primary placeholder:text-t-tertiary focus:outline-none"
+            />
+          </label>
         </form>
       )}
-    </BottomSheet>
+    </GlassSheet>
   );
 }
