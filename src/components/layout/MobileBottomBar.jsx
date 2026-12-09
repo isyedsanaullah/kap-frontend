@@ -2,14 +2,30 @@ import { useEffect, useState } from 'react';
 import { Add01Icon, Home01Icon, Notification03Icon, Search01Icon } from '@hugeicons/core-free-icons';
 import { HugeIcon } from '../icons/HugeIcon';
 
+const tap = (action) => () => {
+  if (typeof navigator !== 'undefined') navigator.vibrate?.(8);
+  action?.();
+};
+
+function Tab({ label, active, children, ...props }) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className={`kbar-tab relative flex flex-col items-center justify-center gap-1.5 min-w-12 min-h-12 px-1 rounded-2xl cursor-pointer ${
+        active ? 'is-on text-t-primary font-semibold' : 'text-t-secondary hover:text-t-primary'
+      }`}
+    >
+      {children}
+      <span className="text-[11px] leading-none tracking-tight truncate max-w-full">{label}</span>
+    </button>
+  );
+}
+
 /**
- * Android-Style Fixed Mobile Bottom Navigation Bar (< 768px)
- * Five focused slots:
- * 1) Home (Mobile Action Hub)
- * 2) Search (Products price/stock & Customers due balance lookup)
- * 3) Center Raised Primary FAB -> Create Sale (/sales/new)
- * 4) Alerts (unread badge -> drawer)
- * 5) Profile (owner avatar -> popover with Theme, Offline Drafts, Settings, Sign Out)
+ * Fixed Mobile Bottom Navigation Bar (< 768px), 3D keys
+ * Home, Search, raised + Sale button, Alerts, Profile.
+ * Paired CSS: Section 8 in client/src/index.css (.kbar, .kbar-key, .kbar-fab)
  */
 export default function MobileBottomBar({
   homeTab,
@@ -52,125 +68,82 @@ export default function MobileBottomBar({
     (activePath === primaryHome.to ||
       (primaryHome.to !== '/' && activePath.startsWith(`${primaryHome.to}/`)));
 
-  const handleHomeTap = () => {
-    if (typeof navigator !== 'undefined') navigator.vibrate?.(8);
+  const handleHomeTap = tap(() => {
     if (isHomeActive) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } else {
       onNavigate?.(primaryHome.to);
     }
-  };
+  });
 
   return (
     <nav
       aria-label="Mobile bottom navigation"
-      className="md:hidden fixed bottom-0 left-0 right-0 z-40 px-2 pt-1.5 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] bg-b-surface2/95 backdrop-blur-md border-t border-s-stroke2 shadow-dropdown grid grid-cols-5 items-center"
+      className="kbar md:hidden fixed bottom-0 left-0 right-0 z-40 px-2 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))] bg-b-surface2/95 backdrop-blur-md border-t border-s-stroke2 grid grid-cols-5 items-center"
     >
-      {/* 1. Home */}
-      <button
-        type="button"
+      <Tab
+        label={primaryHome.label}
+        active={isHomeActive}
         onClick={handleHomeTap}
         aria-current={isHomeActive ? 'page' : undefined}
-        className={`relative flex flex-col items-center justify-center gap-1 min-w-12 min-h-12 px-1 rounded-2xl transition-transform active:scale-95 cursor-pointer ${
-          isHomeActive ? 'text-t-primary font-semibold' : 'text-t-secondary hover:text-t-primary'
-        }`}
       >
-        <span
-          className={`flex items-center justify-center w-12 h-8 rounded-full transition-all duration-200 ${
-            isHomeActive ? 'bg-[var(--accent-soft)] scale-100' : 'scale-95 bg-transparent'
-          }`}
-        >
+        <span className="kbar-key">
           <HugeIcon icon={primaryHome.icon || Home01Icon} size={20} active={isHomeActive} />
         </span>
-        <span className="text-[11px] leading-none tracking-tight truncate max-w-full">
-          {primaryHome.label}
-        </span>
-      </button>
+      </Tab>
 
-      {/* 2. Quick Search (Price / Stock / Customer Due) */}
-      <button
-        type="button"
-        onClick={() => {
-          if (typeof navigator !== 'undefined') navigator.vibrate?.(8);
-          onOpenSearch?.();
-        }}
+      <Tab
+        label="Search"
+        active={searchOpen}
+        onClick={tap(onOpenSearch)}
         aria-label="Quick search products and customers"
         aria-expanded={searchOpen}
-        className={`relative flex flex-col items-center justify-center gap-1 min-w-12 min-h-12 px-1 rounded-2xl transition-transform active:scale-95 cursor-pointer ${
-          searchOpen ? 'text-t-primary font-semibold' : 'text-t-secondary hover:text-t-primary'
-        }`}
       >
-        <span
-          className={`relative flex items-center justify-center w-12 h-8 rounded-full transition-all ${
-            searchOpen ? 'bg-[var(--accent-soft)]' : ''
-          }`}
-        >
+        <span className="kbar-key">
           <HugeIcon icon={Search01Icon} size={20} active={searchOpen} />
         </span>
-        <span className="text-[11px] leading-none tracking-tight">Search</span>
-      </button>
+      </Tab>
 
-      {/* 3. Center Raised Primary Shortcut: Create Sale */}
       <div className="flex flex-col items-center justify-center">
-        <button
-          type="button"
-          onClick={() => {
-            if (typeof navigator !== 'undefined') navigator.vibrate?.(8);
-            onNavigate?.('/sales/new');
-          }}
-          aria-label="Create Sale"
-          className="flex items-center justify-center size-14 -mt-6 rounded-full bg-[var(--btn-primary-bg)] text-[var(--btn-primary-fg)] ring-4 ring-b-surface1 shadow-dropdown transition-transform active:scale-95 cursor-pointer"
-        >
-          <HugeIcon icon={Add01Icon} size={24} tone="inherit" />
-        </button>
-        <span className="text-[10px] font-semibold text-t-primary leading-none mt-1">
-          + Sale
+        <span className="-mt-7 rounded-full ring-4 ring-b-surface1">
+          <button
+            type="button"
+            onClick={tap(() => onNavigate?.('/sales/new'))}
+            aria-label="Create Sale"
+            className="kbar-fab flex items-center justify-center size-14 rounded-full text-[var(--btn-primary-fg)] cursor-pointer"
+          >
+            <HugeIcon icon={Add01Icon} size={26} tone="inherit" />
+          </button>
         </span>
+        <span className="text-[10px] font-semibold text-t-primary leading-none mt-2">+ Sale</span>
       </div>
 
-      {/* 4. Notifications */}
-      <button
-        type="button"
-        onClick={() => {
-          if (typeof navigator !== 'undefined') navigator.vibrate?.(8);
-          onToggleNotifs?.();
-        }}
+      <Tab
+        label="Alerts"
+        active={notifOpen}
+        onClick={tap(onToggleNotifs)}
         aria-label="Open notifications"
         aria-expanded={notifOpen}
-        className={`relative flex flex-col items-center justify-center gap-1 min-w-12 min-h-12 px-1 rounded-2xl transition-transform active:scale-95 cursor-pointer ${
-          notifOpen ? 'text-t-primary font-semibold' : 'text-t-secondary hover:text-t-primary'
-        }`}
       >
-        <span
-          className={`relative flex items-center justify-center w-12 h-8 rounded-full transition-all ${
-            notifOpen ? 'bg-[var(--accent-soft)]' : ''
-          }`}
-        >
+        <span className="kbar-key">
           <HugeIcon icon={Notification03Icon} size={20} active={notifOpen} />
           {unreadCount > 0 && (
-            <span className="absolute top-1 right-2 min-w-4 h-4 px-1 rounded-full bg-[var(--accent,var(--primary-01))] text-[var(--accent-fg)] text-[10px] font-bold flex items-center justify-center leading-none">
+            <span className="absolute top-0 right-1 min-w-4 h-4 px-1 rounded-full bg-[var(--accent,var(--primary-01))] text-[var(--accent-fg)] text-[10px] font-bold flex items-center justify-center leading-none shadow-md">
               {unreadCount > 9 ? '9+' : unreadCount}
             </span>
           )}
         </span>
-        <span className="text-[11px] leading-none tracking-tight">Alerts</span>
-      </button>
+      </Tab>
 
-      {/* 5. Owner / User Profile */}
-      <button
-        type="button"
-        onClick={() => {
-          if (typeof navigator !== 'undefined') navigator.vibrate?.(8);
-          onToggleProfile?.();
-        }}
+      <Tab
+        label="Profile"
+        active={profileOpen}
+        onClick={tap(onToggleProfile)}
         aria-label="Open user profile menu"
         aria-expanded={profileOpen}
-        className={`relative flex flex-col items-center justify-center gap-1 min-w-12 min-h-12 px-1 rounded-2xl transition-transform active:scale-95 cursor-pointer ${
-          profileOpen ? 'text-t-primary font-semibold' : 'text-t-secondary hover:text-t-primary'
-        }`}
       >
         <span
-          className={`relative flex items-center justify-center size-8 rounded-full p-0.5 transition-all ${
+          className={`kbar-avatar relative flex items-center justify-center size-8 rounded-full p-0.5 ${
             profileOpen ? 'ring-2 ring-[var(--accent,var(--primary-01))]' : ''
           }`}
           style={{ background: 'var(--accent, var(--primary-01))' }}
@@ -196,8 +169,7 @@ export default function MobileBottomBar({
             <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-[#F97316] ring-2 ring-b-surface2" />
           )}
         </span>
-        <span className="text-[11px] leading-none tracking-tight">Profile</span>
-      </button>
+      </Tab>
     </nav>
   );
 }
