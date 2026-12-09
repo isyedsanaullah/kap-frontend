@@ -2,6 +2,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import service from '../api/service';
+import { useTheme } from '../providers/themeContext';
 
 const getDeviceIcon = (deviceType) => {
   const type = (deviceType || '').toLowerCase();
@@ -49,9 +50,7 @@ export default function Setting() {
   const [toast, setToast] = useState(null);
   const [confirmModal, setConfirmModal] = useState(null); // { type: 'single' | 'all', session: obj }
 
-  const [theme, setTheme] = useState(
-    localStorage.getItem('theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
-  );
+  const { theme, setTheme: toggleTheme } = useTheme();
 
   const showToast = (message, isError = false) => {
     setToast({ message, isError });
@@ -112,16 +111,6 @@ export default function Setting() {
     } finally {
       setRevokingAll(false);
       setConfirmModal(null);
-    }
-  };
-
-  const toggleTheme = (newTheme) => {
-    setTheme(newTheme);
-    localStorage.setItem('theme', newTheme);
-    if (newTheme === 'dark') {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
     }
   };
 

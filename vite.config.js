@@ -26,8 +26,8 @@ export default defineConfig({
         name: 'KAP – Karachi Auto Parts',
         short_name: 'KAP',
         description: 'Inventory, sales and customer management',
-        theme_color: '#1e293b',
-        background_color: '#0f172a',
+        theme_color: '#0B4D94',
+        background_color: '#101010',
         display: 'standalone',
         start_url: '/',
         icons: [

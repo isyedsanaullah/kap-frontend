@@ -4,15 +4,22 @@ import { createRoot } from "react-dom/client";
 import "./index.css";
 import App from "./App.jsx";
 
-// ── Apply stored dark-mode preference BEFORE React renders ──
-// Prevents flash of wrong theme on page load.
-const _theme = localStorage.getItem("theme");
-if (
-  _theme === "dark" ||
-  (!_theme && window.matchMedia("(prefers-color-scheme: dark)").matches)
-) {
-  document.documentElement.classList.add("dark");
-}
+// Stale-chunk protection after deploys when Service Worker / browser holds an old shell
+const PRELOAD_RELOAD_KEY = "kap_preload_reloaded";
+window.addEventListener("vite:preloadError", (event) => {
+  if (!sessionStorage.getItem(PRELOAD_RELOAD_KEY)) {
+    event.preventDefault();
+    sessionStorage.setItem(PRELOAD_RELOAD_KEY, "1");
+    window.location.reload();
+  }
+});
+window.setTimeout(() => {
+  try {
+    sessionStorage.removeItem(PRELOAD_RELOAD_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}, 15000);
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>

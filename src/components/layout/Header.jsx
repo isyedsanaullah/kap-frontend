@@ -4,6 +4,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useSidebar } from "../../context/SidebarContext";
 import { useNavigate, useLocation } from "react-router-dom";
 import { usePWASync } from "../../hooks/usePWASync";
+import { useTheme } from "../../providers/themeContext";
 
 const PAGE_TITLES = {
   "/dashboard": "Dashboard",
@@ -44,33 +45,18 @@ export default function Header() {
   /* Show "Synced ✓" briefly after sync completes */
   const [showSynced, setShowSynced] = useState(false);
   useEffect(() => {
-    if (lastSyncedAt) {
-      setShowSynced(true);
-      const t = setTimeout(() => setShowSynced(false), 3000);
-      return () => clearTimeout(t);
-    }
+    if (!lastSyncedAt) return;
+    const tShow = setTimeout(() => setShowSynced(true), 0);
+    const tHide = setTimeout(() => setShowSynced(false), 3000);
+    return () => {
+      clearTimeout(tShow);
+      clearTimeout(tHide);
+    };
   }, [lastSyncedAt]);
 
-  const [isDark, setIsDark] = useState(
-    localStorage.getItem("theme") === "dark" ||
-    (!localStorage.getItem("theme") && window.matchMedia("(prefers-color-scheme: dark)").matches)
-  );
+  const { isDark, toggleTheme: toggleDark } = useTheme();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const menuRef = useRef(null);
-
-  /* ── dark mode ── */
-  // Apply stored preference immediately on mount
-  useEffect(() => {
-    document.documentElement.classList.toggle("dark", isDark);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const toggleDark = () => {
-    const next = !isDark;
-    setIsDark(next);
-    document.documentElement.classList.toggle("dark", next);
-    localStorage.setItem("theme", next ? "dark" : "light");
-  };
 
   /* ── close user menu on outside click ── */
   useEffect(() => {

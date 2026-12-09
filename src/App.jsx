@@ -1,5 +1,6 @@
 // src/App.jsx
 import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+import ThemeProvider        from "./providers/ThemeProvider";
 import { SidebarProvider }  from "./context/SidebarContext";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { OfflineProvider }  from "./context/OfflineContext";
@@ -30,26 +31,29 @@ function RootRoute() {
 export default function App() {
   return (
     <Router>
-      <AuthProvider>
-        <OfflineProvider>
-          <SidebarProvider>
-            <DatabaseErrorPopup />
-            <Routes>
-              <Route path="/" element={<RootRoute />} />
-              <Route path="/company" element={<CompanyProfile />} />
-              <Route path="/login" element={<Login />} />
-              <Route
-                path="/*"
-                element={
-                  <ProtectedRoute>
-                    <MainLayout />
-                  </ProtectedRoute>
-                }
-              />
-            </Routes>
-          </SidebarProvider>
-        </OfflineProvider>
-      </AuthProvider>
+      <ThemeProvider>
+        <AuthProvider>
+          <OfflineProvider>
+            <SidebarProvider>
+              <DatabaseErrorPopup />
+              <Routes>
+                <Route path="/" element={<RootRoute />} />
+                <Route path="/company" element={<CompanyProfile />} />
+                <Route path="/login" element={<Login />} />
+                <Route
+                  path="/*"
+                  element={
+                    <ProtectedRoute>
+                      <MainLayout />
+                    </ProtectedRoute>
+                  }
+                />
+              </Routes>
+              <div id="app-portal-root" className="relative z-[100]" />
+            </SidebarProvider>
+          </OfflineProvider>
+        </AuthProvider>
+      </ThemeProvider>
     </Router>
   );
 }
