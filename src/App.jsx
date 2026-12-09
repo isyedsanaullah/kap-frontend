@@ -5,22 +5,19 @@ import { useTheme }         from "./providers/themeContext";
 import { SidebarProvider }  from "./context/SidebarContext";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { OfflineProvider }  from "./context/OfflineContext";
-import MainLayout           from "./components/layout/MainLayout";
+import AppShell             from "./components/layout/AppShell";
 import Login                from "./pages/Login";
 import CompanyProfile       from "./pages/CompanyProfile";
 import ProtectedRoute       from "./components/auth/ProtectedRoute";
 import DatabaseErrorPopup   from "./components/shared/DatabaseErrorPopup";
 import ToastProvider        from "./components/shared/Toast";
+import { FullPageLoader }   from "./components/shared/Loaders";
 
 function RootRoute() {
   const { user, loading } = useAuth();
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center">
-        <div className="w-10 h-10 border-3 border-slate-700 border-t-indigo-500 rounded-full animate-spin" />
-      </div>
-    );
+    return <FullPageLoader text="Loading KAP..." />;
   }
 
   if (user) {
@@ -58,7 +55,7 @@ export default function App() {
                       path="/*"
                       element={
                         <ProtectedRoute>
-                          <MainLayout />
+                          <AppShell />
                         </ProtectedRoute>
                       }
                     />

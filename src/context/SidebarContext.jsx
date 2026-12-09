@@ -1,84 +1,84 @@
-// contexts/SidebarContext.jsx
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useLocation } from 'react-router-dom';
+import { SidebarContext } from './sidebarState';
 
-const SidebarContext = createContext();
+const COMPACT_KEY = 'kap-sidebar-compact';
 
-export const useSidebar = () => {
-  const context = useContext(SidebarContext);
-  if (!context) {
-    throw new Error('useSidebar must be used within a SidebarProvider');
+function getInitialCompact() {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem(COMPACT_KEY) === 'true';
+  } catch {
+    return false;
   }
-  return context;
-};
+}
 
-export const SidebarProvider = ({ children }) => {
-  const [isOpen, setIsOpen] = useState(false);
-  const [isMobile, setIsMobile] = useState(window.innerWidth < 1024);
+export function SidebarProvider({ children }) {
+  const location = useLocation();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [compact, setCompact] = useState(getInitialCompact);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const [quickOpen, setQuickOpen] = useState(false);
 
-  // Handle window resize
+  // Close mobile overlays cleanly when navigating
   useEffect(() => {
-    const handleResize = () => {
-      const mobile = window.innerWidth < 1024;
-      setIsMobile(mobile);
-      // Auto close sidebar on mobile when resizing from desktop to mobile
-      if (mobile) {
-        setIsOpen(false);
-      }
-    };
+    const t = setTimeout(() => {
+      setMobileOpen(false);
+      setMoreOpen(false);
+      setQuickOpen(false);
+    }, 0);
+    return () => clearTimeout(t);
+  }, [location.pathname, location.search]);
 
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
-  // Listen for custom event from header
+  // Lock background scroll while mobile drawer is open
   useEffect(() => {
-    const handleToggle = () => setIsOpen(prev => !prev);
-    window.addEventListener('toggle-sidebar', handleToggle);
-    return () => window.removeEventListener('toggle-sidebar', handleToggle);
-  }, []);
-
-  // Close sidebar when clicking outside (for mobile)
-  useEffect(() => {
-    if (!isOpen || !isMobile) return;
-
-    const handleClickOutside = (e) => {
-      const sidebar = document.getElementById('sidebar');
-      const menuButton = document.getElementById('menu-button');
-      
-      if (sidebar && !sidebar.contains(e.target) && 
-          menuButton && !menuButton.contains(e.target)) {
-        setIsOpen(false);
-      }
-    };
-
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isOpen, isMobile]);
-
-  // Prevent body scroll when sidebar is open on mobile
-  useEffect(() => {
-    if (isMobile) {
-      document.body.style.overflow = isOpen ? 'hidden' : 'unset';
-    }
+    if (!mobileOpen) return undefined;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
     return () => {
-      document.body.style.overflow = 'unset';
+      document.body.style.overflow = prev;
     };
-  }, [isOpen, isMobile]);
+  }, [mobileOpen]);
 
-  const toggleSidebar = () => setIsOpen(prev => !prev);
-  const closeSidebar = () => setIsOpen(false);
-  const openSidebar = () => setIsOpen(true);
+  const toggleSidebar = useCallback(() => {
+    if (typeof window !== 'undefined' && window.matchMedia('(min-width: 1280px)').matches) {
+      setCompact((prev) => {
+        const next = !prev;
+        try {
+          window.localStorage.setItem(COMPACT_KEY, String(next));
+        } catch {
+          // ignore storage errors
+        }
+        return next;
+      });
+    } else {
+      setMobileOpen((prev) => !prev);
+    }
+  }, []);
 
-  return (
-    <SidebarContext.Provider value={{
-      isOpen,
-      isMobile,
+  const openSidebar = useCallback(() => setMobileOpen(true), []);
+  const closeSidebar = useCallback(() => setMobileOpen(false), []);
+
+  const value = useMemo(
+    () => ({
+      isOpen: mobileOpen,
+      mobileOpen,
+      compact,
+      moreOpen,
+      quickOpen,
+      setIsOpen: setMobileOpen,
+      setMobileOpen,
+      setCompact,
+      setMoreOpen,
+      setQuickOpen,
       toggleSidebar,
-      closeSidebar,
       openSidebar,
-      setIsOpen
-    }}>
-      {children}
-    </SidebarContext.Provider>
+      closeSidebar,
+    }),
+    [mobileOpen, compact, moreOpen, quickOpen, toggleSidebar, openSidebar, closeSidebar]
   );
-};
+
+  return <SidebarContext.Provider value={value}>{children}</SidebarContext.Provider>;
+}
+
+export default SidebarProvider;

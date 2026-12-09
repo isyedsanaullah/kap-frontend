@@ -1,0 +1,91 @@
+import { lazy, Suspense } from 'react';
+import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
+import { BrandPulseLoader } from '../shared/Loaders';
+import { EmptyState } from '../shared/EmptyState';
+import { Card } from '../ui/Card';
+
+const Dashboard = lazy(() => import('../../pages/Dashboard'));
+const Products = lazy(() => import('../../pages/products/Products'));
+const ProductNew = lazy(() => import('../../pages/products/ProductNew'));
+const ProductDetail = lazy(() => import('../../pages/products/ProductDetail'));
+const ProductEdit = lazy(() => import('../../pages/products/ProductEdit'));
+const Customers = lazy(() => import('../../pages/customers/Customers'));
+const CustomerDetail = lazy(() => import('../../pages/customers/CustomerDetail'));
+const CustomerEdit = lazy(() => import('../../pages/customers/CustomerEdit'));
+const Sales = lazy(() => import('../../pages/sales/Sales'));
+const SaleDetail = lazy(() => import('../../pages/sales/SaleDetail'));
+const SaleEdit = lazy(() => import('../../pages/sales/SaleEdit'));
+const Analytics = lazy(() => import('../../pages/analytics/Analytics'));
+const ProfitAnalytics = lazy(() => import('../../pages/analytics/ProfitAnalytics'));
+const Employees = lazy(() => import('../../pages/Employees'));
+const PaymentHistory = lazy(() => import('../../pages/payments/PaymentHistory'));
+const PaymentDetail = lazy(() => import('../../pages/payments/PaymentDetail'));
+const DueReminders = lazy(() => import('../../pages/DueReminders'));
+const ExportReports = lazy(() => import('../../pages/ExportReports'));
+const Profile = lazy(() => import('../../pages/Profile'));
+const Notifications = lazy(() => import('../../pages/Notifications'));
+const Stock = lazy(() => import('../../pages/stock/Stock'));
+const Drafts = lazy(() => import('../../pages/Drafts'));
+const Setting = lazy(() => import('../../pages/Setting'));
+
+function NotFoundView({ homePath = '/dashboard' }) {
+  const navigate = useNavigate();
+  return (
+    <Card>
+      <EmptyState
+        title="Page not found"
+        description="The page you are looking for does not exist or has been moved."
+        actionLabel="Go to Home"
+        onAction={() => navigate(homePath, { replace: true })}
+      />
+    </Card>
+  );
+}
+
+export default function AppRoutes({ homePath = '/dashboard' }) {
+  return (
+    <Suspense fallback={<BrandPulseLoader />}>
+      <Routes>
+        <Route path="/" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/dashboard" element={<Dashboard />} />
+
+        {/* Products */}
+        <Route path="/products" element={<Products />} />
+        <Route path="/products/new" element={<ProductNew />} />
+        <Route path="/products/:id" element={<ProductDetail />} />
+        <Route path="/products/:id/edit" element={<ProductEdit />} />
+
+        {/* Customers */}
+        <Route path="/customers" element={<Customers />} />
+        <Route path="/customers/:id" element={<CustomerDetail />} />
+        <Route path="/customers/:id/edit" element={<CustomerEdit />} />
+
+        {/* Sales */}
+        <Route path="/sales" element={<Sales />} />
+        <Route path="/sales/new" element={<SaleEdit />} />
+        <Route path="/sales/:id" element={<SaleDetail />} />
+        <Route path="/sales/:id/edit" element={<SaleEdit />} />
+
+        {/* Analytics */}
+        <Route path="/analytics" element={<Analytics />} />
+        <Route path="/analytics/profit" element={<ProfitAnalytics />} />
+
+        {/* Others */}
+        <Route path="/employees" element={<Employees />} />
+        <Route path="/payment-history" element={<PaymentHistory />} />
+        <Route path="/payment-history/:id" element={<PaymentDetail />} />
+        <Route path="/payments/:id" element={<PaymentDetail />} />
+        <Route path="/due-reminders" element={<DueReminders />} />
+        <Route path="/export-reports" element={<ExportReports />} />
+        <Route path="/profile" element={<Profile />} />
+        <Route path="/notifications" element={<Notifications />} />
+        <Route path="/stock" element={<Stock />} />
+        <Route path="/drafts" element={<Drafts />} />
+        <Route path="/settings" element={<Setting />} />
+        <Route path="/setting" element={<Setting />} />
+
+        <Route path="*" element={<NotFoundView homePath={homePath} />} />
+      </Routes>
+    </Suspense>
+  );
+}
