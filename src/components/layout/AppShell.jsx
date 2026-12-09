@@ -29,7 +29,7 @@ const MobileReceivePaymentSheet = lazy(() => import('../mobile/MobileReceivePaym
 const MobileSearchSheet = lazy(() => import('../mobile/MobileSearchSheet'));
 const MobileAddStockSheet = lazy(() => import('../mobile/MobileAddStockSheet'));
 const MobileAddCustomerSheet = lazy(() => import('../mobile/MobileAddCustomerSheet'));
-const MobileExportSheet = lazy(() => import('../mobile/MobileExportSheet'));
+const MobileExportModal = lazy(() => import('../../pages/mobile/MobileExportModal'));
 
 /**
  * AppShell — Core 2.0 Application Shell for KAP
@@ -254,6 +254,35 @@ export default function AppShell() {
     navigate('/', { replace: true });
   };
 
+  const handleMobilePdfExport = useCallback(
+    async (id, { from, to }) => {
+      if (!isOnline) throw new Error('Offline');
+      let blob;
+      let filename;
+      if (id === 'sales') {
+        blob = await service.exportSalesPDF({ fromDate: from, toDate: to });
+        filename = `sales-report-${from}-to-${to}.pdf`;
+      } else if (id === 'payments') {
+        blob = await service.exportPaymentsPDF({ fromDate: from, toDate: to });
+        filename = `payments-report-${from}-to-${to}.pdf`;
+      } else if (id === 'stock') {
+        blob = await service.exportProductsPDF();
+        filename = `stock-inventory-${to}.pdf`;
+      } else {
+        throw new Error(`Unknown export report: ${id}`);
+      }
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    },
+    [isOnline]
+  );
+
   return (
     <HeaderProvider>
       <MobileActionsContext.Provider value={mobileActions}>
@@ -404,7 +433,7 @@ export default function AppShell() {
               <MobileAddCustomerSheet open manageHistory={false} onClose={closeSheet} />
             )}
             {isAdmin && activeSheet.type === 'export' && (
-              <MobileExportSheet open manageHistory={false} onClose={closeSheet} />
+              <MobileExportModal onClose={closeSheet} onDownload={handleMobilePdfExport} />
             )}
           </Suspense>
         </div>
