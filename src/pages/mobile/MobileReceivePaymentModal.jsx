@@ -9,21 +9,26 @@ import {
 import service from '../../api/service';
 import { useOffline } from '../../context/OfflineContext';
 import { getCachedCustomers } from '../../db/localDB';
-import { BottomSheet, Button, Label } from '../ui';
-import { AlertBox } from '../shared/AlertBox';
-import { EmptyState } from '../shared/EmptyState';
-import { HugeIcon } from '../icons/HugeIcon';
-import { useToast } from '../shared/toastContext';
+import { BottomSheet, Button, Label } from '../../components/ui';
+import { AlertBox } from '../../components/shared/AlertBox';
+import { EmptyState } from '../../components/shared/EmptyState';
+import { HugeIcon } from '../../components/icons/HugeIcon';
+import { useToast } from '../../components/shared/toastContext';
 import ReceivePaymentForm from '../../features/customers/components/ReceivePaymentForm';
 
 const fmt = (v) => (Number(v) || 0).toLocaleString();
 
 /**
- * 1-Tap Mobile Receive Payment Bottom Sheet
+ * 1-Tap Mobile Receive Payment Modal
  * - Step 1: Search & pick customer (customers with due balance prioritized, works offline via cache)
  * - Step 2: Reuses ReceivePaymentForm + supports online submit & offline draft queuing
  */
-export default function MobileReceivePaymentSheet({ open = true, initialCustomer = null, manageHistory = true, onClose }) {
+export default function MobileReceivePaymentModal({
+  open = true,
+  initialCustomer = null,
+  manageHistory = true,
+  onClose,
+}) {
   const { isOnline, addDraft, DRAFT_TYPES } = useOffline();
   const { toast } = useToast();
 

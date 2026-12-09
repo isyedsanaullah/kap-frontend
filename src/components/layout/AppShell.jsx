@@ -25,7 +25,7 @@ import {
   getSearchRoutes,
 } from './navConfig';
 
-const MobileReceivePaymentSheet = lazy(() => import('../mobile/MobileReceivePaymentSheet'));
+const MobileReceivePaymentModal = lazy(() => import('../../pages/mobile/MobileReceivePaymentModal'));
 const MobileSearchSheet = lazy(() => import('../mobile/MobileSearchSheet'));
 const MobileAddStockSheet = lazy(() => import('../mobile/MobileAddStockSheet'));
 const MobileAddCustomerSheet = lazy(() => import('../mobile/MobileAddCustomerSheet'));
@@ -404,7 +404,7 @@ export default function AppShell() {
 
           <Suspense fallback={null}>
             {activeSheet.type === 'receive' && (
-              <MobileReceivePaymentSheet
+              <MobileReceivePaymentModal
                 open
                 manageHistory={false}
                 initialCustomer={activeSheet.payload}
