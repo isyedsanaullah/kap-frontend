@@ -1,9 +1,6 @@
-import React from 'react'
+import { Navigate, useParams } from 'react-router-dom';
 
-const CustomerEdit = () => {
-  return (
-    <div>CustomerEdit</div>
-  )
+export default function CustomerEdit() {
+  const { id } = useParams();
+  return <Navigate to={`/customers/${id}?edit=1`} replace />;
 }
-
-export default CustomerEdit
