@@ -9,7 +9,8 @@ import MainLayout           from "./components/layout/MainLayout";
 import Login                from "./pages/Login";
 import CompanyProfile       from "./pages/CompanyProfile";
 import ProtectedRoute       from "./components/auth/ProtectedRoute";
-import DatabaseErrorPopup   from "./components/ui/DatabaseErrorPopup";
+import DatabaseErrorPopup   from "./components/shared/DatabaseErrorPopup";
+import ToastProvider        from "./components/shared/Toast";
 
 function RootRoute() {
   const { user, loading } = useAuth();
@@ -47,20 +48,22 @@ export default function App() {
           <AuthProvider>
             <OfflineProvider>
               <SidebarProvider>
-                <DatabaseErrorPopup />
-                <Routes>
-                  <Route path="/" element={<RootRoute />} />
-                  <Route path="/company" element={<CompanyProfile />} />
-                  <Route path="/login" element={<Login />} />
-                  <Route
-                    path="/*"
-                    element={
-                      <ProtectedRoute>
-                        <MainLayout />
-                      </ProtectedRoute>
-                    }
-                  />
-                </Routes>
+                <ToastProvider>
+                  <DatabaseErrorPopup />
+                  <Routes>
+                    <Route path="/" element={<RootRoute />} />
+                    <Route path="/company" element={<CompanyProfile />} />
+                    <Route path="/login" element={<Login />} />
+                    <Route
+                      path="/*"
+                      element={
+                        <ProtectedRoute>
+                          <MainLayout />
+                        </ProtectedRoute>
+                      }
+                    />
+                  </Routes>
+                </ToastProvider>
               </SidebarProvider>
             </OfflineProvider>
           </AuthProvider>
