@@ -306,13 +306,13 @@ export default function AppShell() {
             onNavigate={navigate}
           />
 
-          <div className="lg:pt-22 pt-0 pb-8 max-md:pb-[calc(6.5rem+env(safe-area-inset-bottom,0px))]">
+          <div className="lg:pt-22 pt-0 pb-8 max-md:pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))]">
             <main className="center-with-sidebar pt-2 max-md:pt-1">
               <ContentArea>
                 <RouteErrorBoundary>
                   <AppRoutes homePath={effectiveHomePath} isMobile={isMobile} />
                 </RouteErrorBoundary>
-                <DashboardFooter isOnline={isOnline} />
+                {!isMobile && <DashboardFooter isOnline={isOnline} />}
               </ContentArea>
             </main>
           </div>

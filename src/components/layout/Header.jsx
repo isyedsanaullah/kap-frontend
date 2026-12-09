@@ -192,6 +192,7 @@ export default function Header({
               isSyncing={isSyncing}
               lastSyncedAt={lastSyncedAt}
               pendingCount={pendingCount}
+              isMobile={isMobile}
             />
 
             <div className="hidden md:block">
@@ -213,12 +214,13 @@ export default function Header({
           </div>
         ) : (
           <div className="flex items-center gap-2 max-md:gap-1.5 shrink-0">
-            {(!isOnline || isSyncing || pendingCount > 0) && (
+            {(isMobile || !isOnline || isSyncing || pendingCount > 0) && (
               <SyncStatusPill
                 isOnline={isOnline}
                 isSyncing={isSyncing}
                 lastSyncedAt={lastSyncedAt}
                 pendingCount={pendingCount}
+                isMobile={isMobile}
               />
             )}
 
