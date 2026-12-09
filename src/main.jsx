@@ -7,6 +7,7 @@ import App from "./App.jsx";
 // Stale-chunk protection after deploys when Service Worker / browser holds an old shell
 const PRELOAD_RELOAD_KEY = "kap_preload_reloaded";
 window.addEventListener("vite:preloadError", (event) => {
+  if (!navigator.onLine) return;
   if (!sessionStorage.getItem(PRELOAD_RELOAD_KEY)) {
     event.preventDefault();
     sessionStorage.setItem(PRELOAD_RELOAD_KEY, "1");
