@@ -1,15 +1,19 @@
 // src/components/employees/AddEmployeeModal.jsx
-import React, { useState } from 'react';
+import { useState } from 'react';
+import { Add01Icon, Call02Icon, LockPasswordIcon, Mail01Icon, UserIcon } from '@hugeicons/core-free-icons';
+import { Button, Field, Select, SlideOverModal } from '../ui';
+
+const INITIAL_FORM = {
+  name: '',
+  email: '',
+  phone: '',
+  password: '',
+  confirmPassword: '',
+  role: 'employee',
+};
 
 const AddEmployeeModal = ({ isOpen, onClose, onSubmit, loading }) => {
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    phone: '',
-    password: '',
-    confirmPassword: '',
-    role: 'employee'
-  });
+  const [formData, setFormData] = useState(INITIAL_FORM);
   const [errors, setErrors] = useState({});
 
   const validateForm = () => {
@@ -34,138 +38,116 @@ const AddEmployeeModal = ({ isOpen, onClose, onSubmit, loading }) => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (validateForm()) {
-      const { confirmPassword, ...submitData } = formData;
-      onSubmit(submitData);
-    }
+    if (!validateForm()) return;
+    onSubmit({
+      name: formData.name,
+      email: formData.email,
+      phone: formData.phone,
+      password: formData.password,
+      role: formData.role,
+    });
   };
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-    if (errors[e.target.name]) {
-      setErrors({ ...errors, [e.target.name]: '' });
-    }
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+    if (errors[name]) setErrors((prev) => ({ ...prev, [name]: '' }));
   };
 
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white dark:bg-gray-800 rounded-xl shadow-xl max-w-md w-full">
-        <div className="p-6 border-b border-gray-200 dark:border-gray-700">
-          <h3 className="text-lg font-semibold text-gray-800 dark:text-white">
-            Add New Employee
-          </h3>
-        </div>
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              Full Name *
-            </label>
-            <input
-              type="text"
-              name="name"
-              value={formData.name}
-              onChange={handleChange}
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              placeholder="Enter full name"
-            />
-            {errors.name && <p className="mt-1 text-sm text-red-600">{errors.name}</p>}
-          </div>
+    <SlideOverModal
+      open={isOpen}
+      onClose={loading ? undefined : onClose}
+      title="Add New Employee"
+      subtitle="Create staff credentials and assign role permissions"
+      icon={Add01Icon}
+      width="w-full sm:max-w-md"
+      footer={
+        <>
+          <Button type="button" variant="stroke" onClick={onClose} disabled={loading}>
+            Cancel
+          </Button>
+          <Button type="submit" form="add-employee-modal-form" variant="primary" loading={loading}>
+            {loading ? 'Adding...' : 'Add Employee'}
+          </Button>
+        </>
+      }
+    >
+      <form id="add-employee-modal-form" onSubmit={handleSubmit} className="space-y-4">
+        <Field
+          label="Full Name"
+          required
+          name="name"
+          icon={UserIcon}
+          value={formData.name}
+          onChange={handleChange}
+          error={errors.name}
+          placeholder="Enter full name"
+          disabled={loading}
+        />
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              Email *
-            </label>
-            <input
-              type="email"
-              name="email"
-              value={formData.email}
-              onChange={handleChange}
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              placeholder="Enter email address"
-            />
-            {errors.email && <p className="mt-1 text-sm text-red-600">{errors.email}</p>}
-          </div>
+        <Field
+          label="Email"
+          required
+          type="email"
+          name="email"
+          icon={Mail01Icon}
+          value={formData.email}
+          onChange={handleChange}
+          error={errors.email}
+          placeholder="Enter email address"
+          disabled={loading}
+        />
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              Phone Number
-            </label>
-            <input
-              type="tel"
-              name="phone"
-              value={formData.phone}
-              onChange={handleChange}
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              placeholder="Enter phone number"
-            />
-          </div>
+        <Field
+          label="Phone Number"
+          type="tel"
+          name="phone"
+          icon={Call02Icon}
+          value={formData.phone}
+          onChange={handleChange}
+          placeholder="Enter phone number"
+          disabled={loading}
+        />
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              Role
-            </label>
-            <select
-              name="role"
-              value={formData.role}
-              onChange={handleChange}
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            >
-              <option value="employee">Employee</option>
-              <option value="admin">Admin</option>
-            </select>
-          </div>
+        <Select
+          label="Role"
+          value={formData.role}
+          onChange={(val) => setFormData((prev) => ({ ...prev, role: val }))}
+          options={[
+            { value: 'employee', label: 'Employee' },
+            { value: 'admin', label: 'Admin' },
+          ]}
+          disabled={loading}
+        />
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              Password *
-            </label>
-            <input
-              type="password"
-              name="password"
-              value={formData.password}
-              onChange={handleChange}
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              placeholder="Enter password"
-            />
-            {errors.password && <p className="mt-1 text-sm text-red-600">{errors.password}</p>}
-          </div>
+        <Field
+          label="Password"
+          required
+          type="password"
+          name="password"
+          icon={LockPasswordIcon}
+          value={formData.password}
+          onChange={handleChange}
+          error={errors.password}
+          placeholder="At least 6 characters"
+          disabled={loading}
+        />
 
-          <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              Confirm Password *
-            </label>
-            <input
-              type="password"
-              name="confirmPassword"
-              value={formData.confirmPassword}
-              onChange={handleChange}
-              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-gray-50 dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              placeholder="Confirm password"
-            />
-            {errors.confirmPassword && <p className="mt-1 text-sm text-red-600">{errors.confirmPassword}</p>}
-          </div>
-
-          <div className="flex justify-end space-x-3 pt-4">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-lg hover:from-blue-700 hover:to-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-            >
-              {loading ? 'Adding...' : 'Add Employee'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <Field
+          label="Confirm Password"
+          required
+          type="password"
+          name="confirmPassword"
+          icon={LockPasswordIcon}
+          value={formData.confirmPassword}
+          onChange={handleChange}
+          error={errors.confirmPassword}
+          placeholder="Re-enter password"
+          disabled={loading}
+        />
+      </form>
+    </SlideOverModal>
   );
 };
 
