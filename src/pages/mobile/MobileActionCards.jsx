@@ -1,83 +1,32 @@
+import { useEffect, useRef } from 'react';
+
 /**
- * Pure CSS 3D artwork layers for Phone Home cards (zero icons/SVGs/text inside).
+ * Pop-up book action cards (phone Home).
+ * Paper pieces stand up as a card is swiped into place and fold flat as it leaves.
+ * Paired CSS: Section 8 in client/src/index.css (.kpop-* and .pc*).
  */
-function CardArtwork({ kind }) {
-  if (kind === 'payment') {
-    return (
-      <div className="kap-art-bills" aria-hidden="true">
-        <span className="bill bill-1" />
-        <span className="bill bill-2" />
-        <span className="bill bill-3" />
-      </div>
-    );
-  }
-  if (kind === 'stock') {
-    return (
-      <div className="kap-art-boxes" aria-hidden="true">
-        <div className="iso-cube cube-base-l">
-          <span className="face-top" />
-          <span className="face-left" />
-          <span className="face-right" />
-        </div>
-        <div className="iso-cube cube-base-r">
-          <span className="face-top" />
-          <span className="face-left" />
-          <span className="face-right" />
-        </div>
-        <div className="iso-cube cube-top">
-          <span className="face-top" />
-          <span className="face-left" />
-          <span className="face-right" />
-        </div>
-      </div>
-    );
-  }
-  if (kind === 'customer') {
-    return (
-      <div className="kap-art-profiles" aria-hidden="true">
-        <span className="prof-layer prof-1" />
-        <span className="prof-layer prof-2" />
-        <span className="prof-layer prof-3">
-          <span className="prof-avatar" />
-          <span className="prof-lines">
-            <span />
-            <span />
-          </span>
-        </span>
-      </div>
-    );
-  }
-  if (kind === 'product') {
-    return (
-      <div className="kap-art-parcel" aria-hidden="true">
-        <span className="parcel-shadow" />
-        <div className="parcel-body">
-          <span className="parcel-lid" />
-          <span className="parcel-left" />
-          <span className="parcel-right" />
-        </div>
-      </div>
-    );
-  }
+function PopCard({ kind, title, onClick, className = '', titleCls = 'text-[22px]' }) {
   return (
-    <div className="kap-art-export" aria-hidden="true">
-      <span className="sheet sheet-1" />
-      <span className="sheet sheet-2" />
-      <span className="sheet sheet-3">
-        <span />
-        <span />
-        <span />
+    <button
+      type="button"
+      onClick={() => {
+        if (typeof navigator !== 'undefined') navigator.vibrate?.(8);
+        onClick?.();
+      }}
+      className={`kpop-card kpop-${kind} ${className}`}
+    >
+      <span className="kpop-leaf">
+        <span className="kpop-stage" aria-hidden="true">
+          <span className="pc pc-a" />
+          <span className="pc pc-b" />
+          <span className="pc pc-c" />
+        </span>
+        <span className={`kpop-title font-extrabold tracking-tight ${titleCls}`}>{title}</span>
       </span>
-    </div>
+    </button>
   );
 }
 
-/**
- * 3D Phone Home Action Cards
- * - Row 1: Horizontal swipe-snap carousel (Receive Payment, Add Stock, Add Customer, Add Product)
- * - Row 2: Full-width shorter 3D Export card (admin only)
- * Paired CSS lives in client/src/index.css (Section 8: .kap-3d-card & .kap-art-*)
- */
 export default function MobileActionCards({
   isAdmin = false,
   onReceivePayment,
@@ -86,85 +35,82 @@ export default function MobileActionCards({
   onAddProduct,
   onExport,
 }) {
-  const carouselCards = [
-    {
-      id: 'receive-payment',
-      title: 'Receive Payment',
-      themeCls: 'kap-3d-payment',
-      artwork: 'payment',
-      onClick: onReceivePayment,
-    },
-    {
-      id: 'add-stock',
-      title: 'Add Stock',
-      themeCls: 'kap-3d-stock',
-      artwork: 'stock',
-      onClick: onAddStock,
-    },
-    {
-      id: 'add-customer',
-      title: 'Add Customer',
-      themeCls: 'kap-3d-customer',
-      artwork: 'customer',
-      onClick: onAddCustomer,
-    },
-    {
-      id: 'add-product',
-      title: 'Add Product',
-      themeCls: 'kap-3d-product',
-      artwork: 'product',
-      onClick: onAddProduct,
-    },
+  const trackRef = useRef(null);
+  const exportRef = useRef(null);
+
+  // --o: how open a card is (0 to 1). --d: signed distance from its snap point (-1 to 1).
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return undefined;
+    let frame = 0;
+
+    const update = () => {
+      frame = 0;
+      const cards = Array.from(track.children);
+      const max = track.scrollWidth - track.clientWidth;
+      cards.forEach((card) => {
+        const target = Math.min(card.offsetLeft - cards[0].offsetLeft, max);
+        const d = Math.max(-1, Math.min(1, (target - track.scrollLeft) / card.offsetWidth));
+        card.style.setProperty('--d', d.toFixed(3));
+        card.style.setProperty('--o', (1 - Math.abs(d)).toFixed(3));
+      });
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+
+    // Short delay so the first card visibly unfolds when Home opens.
+    const intro = setTimeout(() => {
+      update();
+      exportRef.current?.firstElementChild?.style.setProperty('--o', '1');
+    }, 180);
+
+    track.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    return () => {
+      clearTimeout(intro);
+      cancelAnimationFrame(frame);
+      track.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+    };
+  }, [isAdmin]);
+
+  const cards = [
+    { kind: 'payment', title: 'Receive Payment', onClick: onReceivePayment },
+    { kind: 'stock', title: 'Add Stock', onClick: onAddStock },
+    { kind: 'customer', title: 'Add Customer', onClick: onAddCustomer },
+    { kind: 'product', title: 'Add Product', onClick: onAddProduct },
   ];
 
   return (
-    <section aria-label="Quick actions" className="space-y-2">
+    <section aria-label="Quick actions" className="space-y-1">
       <div
+        ref={trackRef}
         role="region"
         aria-label="Action cards carousel"
-        className="-mx-3 px-3 flex gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-pl-3 scroll-pr-3 pt-0.5 pb-4"
+        className="-mx-3 px-3 flex gap-3 overflow-x-auto no-scrollbar snap-x snap-mandatory scroll-pl-3 scroll-pr-3 pt-7 pb-5"
       >
-        {carouselCards.map((card, index) => {
-          const isLast = index === carouselCards.length - 1;
-          return (
-            <button
-              key={card.id}
-              type="button"
-              onClick={() => {
-                if (typeof navigator !== 'undefined') navigator.vibrate?.(8);
-                card.onClick?.();
-              }}
-              className={`kap-3d-card ${card.themeCls} relative w-[78vw] h-[160px] shrink-0 snap-always ${
-                isLast ? 'snap-end' : 'snap-start'
-              } flex items-end p-5 text-left cursor-pointer`}
-            >
-              <div className="pointer-events-none absolute top-3.5 right-3.5">
-                <CardArtwork kind={card.artwork} />
-              </div>
-              <span className="relative z-10 text-[22px] font-extrabold tracking-tight text-white leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.22)]">
-                {card.title}
-              </span>
-            </button>
-          );
-        })}
+        {cards.map((card, i) => (
+          <PopCard
+            key={card.kind}
+            {...card}
+            className={`w-[78vw] h-[160px] shrink-0 snap-always ${
+              i === cards.length - 1 ? 'snap-end' : 'snap-start'
+            }`}
+          />
+        ))}
       </div>
 
       {isAdmin && (
-        <button
-          type="button"
-          onClick={() => {
-            if (typeof navigator !== 'undefined') navigator.vibrate?.(8);
-            onExport?.();
-          }}
-          className="kap-3d-card kap-3d-export w-full h-[84px] flex items-end px-5 py-4 text-left cursor-pointer"
-        >
-          <div className="pointer-events-none absolute top-1/2 -translate-y-1/2 right-4">
-            <CardArtwork kind="export" />
-          </div>
-          <span className="relative z-10 text-[20px] font-extrabold tracking-tight text-white leading-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.22)]">
-            Export
-          </span>
-        </button>
+        <div ref={exportRef} className="pt-3 pb-2">
+          <PopCard
+            kind="export"
+            title="Export"
+            onClick={onExport}
+            className="w-full h-[84px]"
+            titleCls="text-[20px]"
+          />
+        </div>
       )}
     </section>
   );

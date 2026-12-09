@@ -724,7 +724,7 @@ html[data-theme="dark"] [data-app]:not([data-theme="light"]) {
 .bottom-safe { bottom: env(safe-area-inset-bottom, 0px); }
 
 /* ════════════════════════════════════════════════════════════════════
-   8. PHONE 3D ACTION CARDS, PURE CSS ARTWORK & SYNC INDICATOR
+   8. POP-UP BOOK ACTION CARDS & PHONE SYNC INDICATOR
    ════════════════════════════════════════════════════════════════════ */
 @keyframes kapCloudSpin {
   from { transform: rotate(0deg); }
@@ -736,317 +736,143 @@ html[data-theme="dark"] [data-app]:not([data-theme="light"]) {
   animation: kapCloudSpin 1.15s linear infinite;
 }
 
-[data-app] .kap-3d-card {
+.kpop-card {
+  --o: 0;
+  --d: 0;
+  --hinge: 104px;
+  display: block;
   position: relative;
-  overflow: hidden;
-  border-radius: 20px;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  --card-shadow-color: rgba(15, 23, 42, 0.32);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.36),
-    inset 0 -3px 0 rgba(0, 0, 0, 0.14),
-    0 14px 26px -10px var(--card-shadow-color),
-    0 5px 10px -4px rgba(0, 0, 0, 0.16);
-  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 140ms ease;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  perspective: 700px;
   -webkit-tap-highlight-color: transparent;
 }
 
-[data-app][data-theme="dark"] .kap-3d-card {
-  border-color: rgba(255, 255, 255, 0.18);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.28),
-    inset 0 -3px 0 rgba(0, 0, 0, 0.24),
-    0 16px 30px -10px var(--card-shadow-color),
-    0 6px 14px -4px rgba(0, 0, 0, 0.52);
-}
-
-[data-app] .kap-3d-card:active {
-  transform: translateY(3px) scale(0.988);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.24),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.12),
-    0 5px 12px -6px var(--card-shadow-color),
-    0 2px 4px -2px rgba(0, 0, 0, 0.18);
-}
-
-[data-app] .kap-3d-card::after {
-  content: "";
+.kpop-leaf {
+  display: block;
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 86% 18%, rgba(255, 255, 255, 0.22), transparent 56%);
-  pointer-events: none;
+  border-radius: 10px 22px 22px 10px;
+  transform-style: preserve-3d;
+  transform: rotateX(3deg) rotateY(calc(var(--d) * -16deg)) scale(calc(0.95 + var(--o) * 0.05));
+  /* back wall, fold crease, floor */
+  background: linear-gradient(
+    to bottom,
+    var(--wall) 0,
+    var(--wall) calc(var(--hinge) - 1px),
+    rgb(255 255 255 / 0.35) var(--hinge),
+    var(--floor) calc(var(--hinge) + 1px),
+    var(--floor) 100%
+  );
+  box-shadow: 0 6px 0 var(--edge), 0 18px 22px -10px rgb(0 0 0 / 0.45);
+  transition: transform 0.14s ease-out, box-shadow 0.14s ease-out;
 }
 
-.kap-3d-payment {
-  --card-shadow-color: rgba(21, 128, 61, 0.44);
-  background: linear-gradient(135deg, #2fb859 0%, #19873d 55%, #0d5e29 100%);
+.kpop-card:active .kpop-leaf {
+  transform: translateY(5px) scale(0.98);
+  box-shadow: 0 1px 0 var(--edge), 0 6px 10px -6px rgb(0 0 0 / 0.4);
 }
-.kap-3d-stock {
-  --card-shadow-color: rgba(11, 77, 148, 0.44);
-  background: linear-gradient(135deg, #328be2 0%, #0b4d94 58%, #073366 100%);
-}
-.kap-3d-customer {
-  --card-shadow-color: rgba(109, 40, 217, 0.44);
-  background: linear-gradient(135deg, #9b6ff9 0%, #6d28d9 58%, #4c1d95 100%);
-}
-.kap-3d-product {
-  --card-shadow-color: rgba(234, 88, 12, 0.44);
-  background: linear-gradient(135deg, #fb9a42 0%, #ea580c 58%, #b43d08 100%);
-}
-.kap-3d-export {
-  --card-shadow-color: rgba(11, 77, 148, 0.38);
-  background: linear-gradient(135deg, #2d5588 0%, #11437c 58%, #0a2547 100%);
-}
+.kpop-card:focus-visible { outline: none; }
+.kpop-card:focus-visible .kpop-leaf { outline: 3px solid var(--p3); outline-offset: 3px; }
 
-/* 1) Receive Payment — Stacked Green Banknotes */
-.kap-art-bills {
-  position: relative;
-  width: 118px;
-  height: 82px;
-}
-.kap-art-bills .bill {
+.kpop-title {
   position: absolute;
-  width: 84px;
-  height: 46px;
-  border-radius: 9px;
-  border: 1.5px solid rgba(255, 255, 255, 0.48);
-  background: linear-gradient(135deg, rgba(167, 243, 208, 0.42), rgba(16, 185, 129, 0.24));
-  box-shadow: 0 8px 16px rgba(5, 46, 22, 0.34);
-  backdrop-filter: blur(2px);
-}
-.kap-art-bills .bill::before {
-  content: "";
-  position: absolute;
-  inset: 5px;
-  border-radius: 5px;
-  border: 1px solid rgba(255, 255, 255, 0.38);
-}
-.kap-art-bills .bill::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 18px;
-  height: 18px;
-  transform: translate(-50%, -50%);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.34);
-  border: 1.5px solid rgba(255, 255, 255, 0.55);
-}
-.kap-art-bills .bill-1 { top: 4px; left: 4px; transform: rotate(-14deg); opacity: 0.72; }
-.kap-art-bills .bill-2 { top: 14px; left: 16px; transform: rotate(-5deg); opacity: 0.88; }
-.kap-art-bills .bill-3 { top: 24px; left: 26px; transform: rotate(5deg); opacity: 1; }
-
-/* 2) Add Stock — Isometric Boxes Being Stacked (Blue) */
-.kap-art-boxes {
-  position: relative;
-  width: 118px;
-  height: 92px;
-}
-.kap-art-boxes .iso-cube {
-  position: absolute;
-  width: 44px;
-  height: 40px;
-}
-.kap-art-boxes .iso-cube .face-top {
-  position: absolute;
-  top: 0;
-  left: 4px;
-  width: 36px;
-  height: 16px;
-  background: rgba(219, 234, 254, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
-}
-.kap-art-boxes .iso-cube .face-left {
-  position: absolute;
-  top: 8px;
-  left: 4px;
-  width: 18px;
-  height: 24px;
-  background: rgba(147, 197, 253, 0.5);
-  border-left: 1px solid rgba(255, 255, 255, 0.45);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.25);
-  transform-origin: left top;
-  transform: skewY(23.96deg);
-  border-bottom-left-radius: 2px;
-}
-.kap-art-boxes .iso-cube .face-right {
-  position: absolute;
-  top: 8px;
-  right: 4px;
-  width: 18px;
-  height: 24px;
-  background: rgba(30, 64, 175, 0.42);
-  border-right: 1px solid rgba(255, 255, 255, 0.32);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
-  transform-origin: right top;
-  transform: skewY(-23.96deg);
-  border-bottom-right-radius: 2px;
-}
-.kap-art-boxes .cube-base-l { bottom: 6px; left: 10px; opacity: 0.88; }
-.kap-art-boxes .cube-base-r { bottom: 6px; left: 48px; opacity: 0.94; }
-.kap-art-boxes .cube-top {
-  top: 4px;
-  left: 30px;
-  filter: drop-shadow(0 8px 10px rgba(7, 28, 66, 0.38));
-}
-
-/* 3) Add Customer — Layered Profile-Card Surfaces (Purple) */
-.kap-art-profiles {
-  position: relative;
-  width: 118px;
-  height: 86px;
-}
-.kap-art-profiles .prof-layer {
-  position: absolute;
-  width: 78px;
-  height: 52px;
-  border-radius: 12px;
-  border: 1.5px solid rgba(255, 255, 255, 0.42);
-  background: linear-gradient(145deg, rgba(233, 213, 255, 0.34), rgba(139, 92, 246, 0.2));
-  box-shadow: 0 8px 18px rgba(46, 16, 101, 0.34);
-}
-.kap-art-profiles .prof-1 { top: 4px; left: 6px; transform: rotate(-10deg); opacity: 0.68; }
-.kap-art-profiles .prof-2 { top: 14px; left: 18px; transform: rotate(-3deg); opacity: 0.85; }
-.kap-art-profiles .prof-3 {
-  top: 24px;
-  left: 30px;
-  transform: rotate(4deg);
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 10px;
-  background: linear-gradient(145deg, rgba(243, 232, 255, 0.44), rgba(167, 139, 250, 0.28));
-}
-.kap-art-profiles .prof-avatar {
-  width: 20px;
-  height: 20px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.72);
-  flex-shrink: 0;
-}
-.kap-art-profiles .prof-lines {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  flex: 1;
-}
-.kap-art-profiles .prof-lines span {
-  display: block;
-  height: 4px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.68);
-}
-.kap-art-profiles .prof-lines span:last-child {
-  width: 68%;
-  opacity: 0.72;
-}
-
-/* 4) Add Product — Raised Product Box (Orange) */
-.kap-art-parcel {
-  position: relative;
-  width: 112px;
-  height: 92px;
-}
-.kap-art-parcel .parcel-shadow {
-  position: absolute;
-  bottom: 4px;
-  left: 22px;
-  width: 66px;
-  height: 14px;
-  border-radius: 999px;
-  background: rgba(67, 20, 7, 0.42);
-  filter: blur(5px);
-}
-.kap-art-parcel .parcel-body {
-  position: absolute;
-  top: 6px;
   left: 20px;
-  width: 70px;
-  height: 66px;
-}
-.kap-art-parcel .parcel-lid {
-  position: absolute;
-  top: 0;
-  left: 3px;
-  width: 64px;
-  height: 26px;
-  background: linear-gradient(135deg, rgba(255, 237, 213, 0.85), rgba(253, 186, 116, 0.7));
-  border: 1px solid rgba(255, 255, 255, 0.75);
-  clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
-}
-.kap-art-parcel .parcel-lid::after {
-  content: "";
-  position: absolute;
-  top: 3px;
-  left: 25px;
-  width: 14px;
-  height: 20px;
-  background: rgba(255, 255, 255, 0.55);
-  transform: rotate(35deg);
-}
-.kap-art-parcel .parcel-left {
-  position: absolute;
-  top: 13px;
-  left: 3px;
-  width: 32px;
-  height: 36px;
-  background: linear-gradient(180deg, rgba(254, 215, 170, 0.56), rgba(251, 146, 60, 0.44));
-  border-left: 1px solid rgba(255, 255, 255, 0.55);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.35);
-  transform-origin: left top;
-  transform: skewY(22.1deg);
-  border-bottom-left-radius: 3px;
-}
-.kap-art-parcel .parcel-right {
-  position: absolute;
-  top: 13px;
-  right: 3px;
-  width: 32px;
-  height: 36px;
-  background: linear-gradient(180deg, rgba(194, 65, 12, 0.48), rgba(124, 45, 18, 0.56));
-  border-right: 1px solid rgba(255, 255, 255, 0.38);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.25);
-  transform-origin: right top;
-  transform: skewY(-22.1deg);
-  border-bottom-right-radius: 3px;
+  bottom: 16px;
+  color: #fff;
+  line-height: 1.2;
+  transform: translateZ(2px);
 }
 
-/* 5) Export — Stacked Translucent Sheets */
-.kap-art-export {
-  position: relative;
-  width: 96px;
-  height: 54px;
-}
-.kap-art-export .sheet {
+.kpop-stage {
   position: absolute;
-  width: 56px;
-  height: 38px;
-  border-radius: 8px;
-  border: 1.5px solid rgba(255, 255, 255, 0.4);
-  background: linear-gradient(145deg, rgba(219, 234, 254, 0.34), rgba(59, 130, 246, 0.2));
-  box-shadow: 0 6px 14px rgba(2, 16, 40, 0.34);
+  top: 0;
+  right: 14px;
+  width: 132px;
+  height: var(--hinge);
+  transform-style: preserve-3d;
+  transform-origin: 50% 100%;
+  pointer-events: none;
+  animation: kpop-sway 5s ease-in-out infinite alternate;
 }
-.kap-art-export .sheet-1 { top: 2px; left: 6px; transform: rotate(-10deg); opacity: 0.65; }
-.kap-art-export .sheet-2 { top: 8px; left: 20px; transform: rotate(-3deg); opacity: 0.85; }
-.kap-art-export .sheet-3 {
-  top: 13px;
-  left: 34px;
-  transform: rotate(4deg);
-  padding: 8px 9px;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
+@keyframes kpop-sway {
+  from { transform: rotateY(-9deg); }
+  to { transform: rotateY(9deg); }
 }
-.kap-art-export .sheet-3 span {
-  display: block;
-  height: 3px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.72);
+
+/* floor shadow grows as the pieces stand up */
+.kpop-stage::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: -9px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.4), transparent);
+  opacity: var(--o);
 }
-.kap-art-export .sheet-3 span:nth-child(2) { width: 78%; opacity: 0.8; }
-.kap-art-export .sheet-3 span:nth-child(3) { width: 52%; opacity: 0.6; }
+
+.pc {
+  --u: clamp(0, calc((var(--o) - var(--delay)) * 1.8), 1);
+  --r: 0deg;
+  position: absolute;
+  bottom: 0;
+  transform-origin: 50% 100%;
+  transform: translateZ(var(--z)) rotateX(calc((1 - var(--u)) * -86deg)) rotateZ(var(--r));
+  opacity: calc(0.25 + var(--u) * 0.75);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.35) inset, -3px 4px 8px rgb(0 0 0 / 0.25);
+  transition: transform 0.45s cubic-bezier(0.25, 1.5, 0.45, 1), opacity 0.2s;
+}
+.pc::before, .pc::after { content: ''; position: absolute; }
+.pc-a { --delay: 0; --z: 4px; background: var(--p1); }
+.pc-b { --delay: 0.15; --z: 16px; background: var(--p2); }
+.pc-c { --delay: 0.3; --z: 30px; background: var(--p3); }
+
+/* themes */
+.kpop-payment { --wall: #0f6b4f; --floor: #0b543e; --edge: #063326; --p1: #5fbf93; --p2: #93dab5; --p3: #d4f5e2; }
+.kpop-stock { --wall: #a9581a; --floor: #8a4411; --edge: #552807; --p1: #c98a4b; --p2: #e0a96a; --p3: #f6d4a2; }
+.kpop-customer { --wall: #3649a8; --floor: #2a3a8a; --edge: #172258; --p1: #7f93e8; --p2: #a9b8f5; --p3: #e0e6ff; }
+.kpop-product { --wall: #713478; --floor: #5a2761; --edge: #36133b; --p1: #f0c35a; --p2: #8fd3d0; --p3: #d9a9de; }
+.kpop-export { --wall: #2d414f; --floor: #22323d; --edge: #111b22; --p1: #8fa9ba; --p2: #bdd0dc; --p3: #eef5f9; --hinge: 70px; }
+
+/* payment: fan of banknotes */
+.kpop-payment .pc { left: 44px; width: 50px; border-radius: 6px; }
+.kpop-payment .pc::before { inset: 6px; border: 2px solid rgb(11 84 62 / 0.45); border-radius: 3px; }
+.kpop-payment .pc::after { left: 14px; top: 34%; width: 22px; height: 22px; border-radius: 50%; background: rgb(11 84 62 / 0.4); }
+.kpop-payment .pc-a { height: 104px; --r: -28deg; }
+.kpop-payment .pc-b { height: 114px; --r: -4deg; }
+.kpop-payment .pc-c { height: 100px; --r: 22deg; }
+
+/* stock: stacked cartons */
+.kpop-stock .pc { width: 58px; height: 56px; border-radius: 5px; }
+.kpop-stock .pc::before { left: 23px; top: 0; width: 12px; height: 22px; background: rgb(85 40 7 / 0.4); }
+.kpop-stock .pc-a { left: 10px; }
+.kpop-stock .pc-b { left: 72px; }
+.kpop-stock .pc-c { left: 41px; bottom: 56px; height: 54px; }
+
+/* customer: standing paper figures */
+.kpop-customer .pc { width: 48px; height: 52px; border-radius: 24px 24px 4px 4px; }
+.kpop-customer .pc::before { left: 50%; bottom: calc(100% + 3px); width: 62%; aspect-ratio: 1; translate: -50% 0; border-radius: 50%; background: inherit; }
+.kpop-customer .pc-a { left: 6px; }
+.kpop-customer .pc-b { right: 6px; }
+.kpop-customer .pc-c { left: 33px; width: 66px; height: 66px; border-radius: 33px 33px 4px 4px; }
+
+/* product: new items rising out of an open carton */
+.kpop-product .pc-a { left: 34px; width: 34px; height: 110px; border-radius: 17px 17px 4px 4px; }
+.kpop-product .pc-b { left: 66px; bottom: 30px; width: 50px; height: 50px; border-radius: 50%; }
+.kpop-product .pc-c { left: 22px; width: 100px; height: 52px; border-radius: 4px 4px 8px 8px; }
+.kpop-product .pc-c::before { left: -9px; right: -9px; top: -9px; height: 11px; border-radius: 3px; background: #ead0ee; }
+
+/* export: report sheets */
+.kpop-export .pc { width: 46px; border-radius: 5px 12px 4px 4px; }
+.kpop-export .pc::before { left: 8px; right: 8px; top: 14px; height: 36px; background: repeating-linear-gradient(rgb(34 50 61 / 0.45) 0 3px, transparent 3px 11px); }
+.kpop-export .pc-a { left: 14px; height: 66px; --r: -9deg; }
+.kpop-export .pc-b { left: 48px; height: 74px; }
+.kpop-export .pc-c { left: 82px; height: 80px; --r: 9deg; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -1058,6 +884,9 @@ html[data-theme="dark"] [data-app]:not([data-theme="light"]) {
   .kap-cloud-spin {
     animation: none !important;
   }
+  .kpop-card { --o: 1 !important; --d: 0 !important; }
+  .kpop-stage { animation: none; }
+  .kpop-leaf, .pc { transition: none; }
 }
 
 
