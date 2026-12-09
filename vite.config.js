@@ -49,7 +49,7 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       '/api': {
-        target: 'https://kap-new-backend.vercel.app',
+        target: 'https://kapi.itrcpak.com',
         changeOrigin: true,
         secure: true,
       },

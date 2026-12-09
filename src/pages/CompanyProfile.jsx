@@ -23,7 +23,7 @@ import { Button } from '../components/ui';
 import { HugeIcon } from '../components/icons/HugeIcon';
 import { PublicFooter } from '../components/layout/Footers';
 
-const API_BASE = import.meta.env.VITE_API_URL || 'https://kap-new-backend.vercel.app/api';
+const API_BASE = import.meta.env.VITE_API_URL || 'https://kapi.itrcpak.com/api';
 
 /* ── Business categories ─────────────────────────────────── */
 const CATEGORIES = [
