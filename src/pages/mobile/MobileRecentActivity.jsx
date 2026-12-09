@@ -40,8 +40,9 @@ function groupPaymentBatches(list) {
 
 /**
  * Box-free Recent Activity feed for Phone Home (< 768px)
- * - Equal-width Sales & Payments tabs with sliding underline
+ * - Equal-width Sales & Payments tabs with a sliding raised key
  * - Soft red (unpaid) and soft amber (partial) rows showing due balance explicitly
+ * Paired CSS: Section 8 in client/src/index.css (.kact-*)
  */
 export default function MobileRecentActivity({ isOnline = true, onNavigate }) {
   const [activityTab, setActivityTab] = useState('sales');
@@ -124,33 +125,25 @@ export default function MobileRecentActivity({ isOnline = true, onNavigate }) {
         </button>
       </div>
 
-      {/* Two Equal-Width Tabs with Sliding Underline */}
-      <div className="relative grid grid-cols-2 border-b border-s-subtle" role="tablist">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activityTab === 'sales'}
-          onClick={() => setActivityTab('sales')}
-          className={`py-2.5 text-center text-button font-semibold transition-colors cursor-pointer ${
-            activityTab === 'sales' ? 'text-t-primary' : 'text-t-secondary hover:text-t-primary'
-          }`}
-        >
-          Sales
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activityTab === 'payments'}
-          onClick={() => setActivityTab('payments')}
-          className={`py-2.5 text-center text-button font-semibold transition-colors cursor-pointer ${
-            activityTab === 'payments' ? 'text-t-primary' : 'text-t-secondary hover:text-t-primary'
-          }`}
-        >
-          Payments
-        </button>
+      {/* Two equal-width tabs with a sliding raised key */}
+      <div className="kact-tabs relative grid grid-cols-2 bg-b-surface2" role="tablist">
+        {['sales', 'payments'].map((tab) => (
+          <button
+            key={tab}
+            type="button"
+            role="tab"
+            aria-selected={activityTab === tab}
+            onClick={() => setActivityTab(tab)}
+            className={`pt-2.5 pb-3 text-center text-button font-semibold transition-colors cursor-pointer ${
+              activityTab === tab ? 'text-t-primary' : 'text-t-secondary'
+            }`}
+          >
+            {tab === 'sales' ? 'Sales' : 'Payments'}
+          </button>
+        ))}
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute bottom-0 left-0 w-1/2 h-[2.5px] rounded-full bg-[var(--accent,var(--primary-01))] transition-transform duration-200 ease-out ${
+          className={`kact-key bg-b-surface2 ${
             activityTab === 'payments' ? 'translate-x-full' : 'translate-x-0'
           }`}
         />
@@ -173,8 +166,8 @@ export default function MobileRecentActivity({ isOnline = true, onNavigate }) {
             description="Tap + Sale on the bottom bar to create your first invoice."
           />
         ) : (
-          <div className="space-y-2">
-            {recentSales.map((s) => {
+          <div className="space-y-3 pb-1">
+            {recentSales.map((s, i) => {
               const total = Number(s.totalAmount) || 0;
               const paid = Number(s.paidAmount) || 0;
               const due = Math.max(total - paid, 0);
@@ -182,9 +175,9 @@ export default function MobileRecentActivity({ isOnline = true, onNavigate }) {
               const isUnpaid = due > 0 && paid <= 0;
 
               const rowSurface = isUnpaid
-                ? 'bg-[#DC2626]/[0.09] dark:bg-[#DC2626]/[0.15] border-[#DC2626]/30'
+                ? 'kact-unpaid bg-[#DC2626]/[0.09] dark:bg-[#DC2626]/[0.15] border-[#DC2626]/30'
                 : isPartial
-                  ? 'bg-[#F59E0B]/[0.11] dark:bg-[#F59E0B]/[0.15] border-[#F59E0B]/35'
+                  ? 'kact-partial bg-[#F59E0B]/[0.11] dark:bg-[#F59E0B]/[0.15] border-[#F59E0B]/35'
                   : 'bg-b-surface2 border-s-subtle';
 
               const dueTextCls = isUnpaid
@@ -196,7 +189,8 @@ export default function MobileRecentActivity({ isOnline = true, onNavigate }) {
                   key={s._id}
                   type="button"
                   onClick={() => onNavigate?.(`/sales/${s._id}`)}
-                  className={`w-full flex items-center justify-between gap-3 p-3.5 rounded-2xl border text-left active:scale-[0.99] transition-transform cursor-pointer ${rowSurface}`}
+                  style={{ '--i': i }}
+                  className={`kact-slip w-full flex items-center justify-between gap-3 p-3.5 rounded-2xl border text-left cursor-pointer ${rowSurface}`}
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
@@ -237,13 +231,14 @@ export default function MobileRecentActivity({ isOnline = true, onNavigate }) {
           }
         />
       ) : (
-        <div className="space-y-2">
-          {recentPayments.map((g) => (
+        <div className="space-y-3 pb-1">
+          {recentPayments.map((g, i) => (
             <button
               key={g.batchId}
               type="button"
               onClick={() => onNavigate?.(`/payment-history/${g.batchId || g.id}`)}
-              className="w-full flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-b-surface2 border border-s-subtle text-left active:scale-[0.99] transition-transform cursor-pointer"
+              style={{ '--i': i }}
+              className="kact-slip kact-received w-full flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-b-surface2 border border-s-subtle text-left cursor-pointer"
             >
               <div className="min-w-0 flex-1">
                 <p className="text-sub-title-2 font-semibold text-t-primary truncate">
