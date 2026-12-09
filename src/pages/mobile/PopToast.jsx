@@ -38,6 +38,14 @@ function StatusIcon({ kind }) {
       </svg>
     );
   }
+  if (kind === 'info') {
+    return (
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" stroke="#fff" strokeWidth="2.2" />
+        <path d="M12 11v5m0-8.5v.5" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
+      </svg>
+    );
+  }
   if (kind === 'draft') {
     return (
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">

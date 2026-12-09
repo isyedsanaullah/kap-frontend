@@ -1,18 +1,22 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { getAppPortalRoot } from '../../providers/themeContext';
+import { useVisibleViewport } from './useVisibleViewport';
 
 /** Shared phone modal: full-screen glass page. Mounted = open. */
 export default function GlassSheet({
   title,
   onClose,
+  subheader = null,
   footer = null,
+  dock = null,
   manageHistory = false,
   children,
 }) {
   const closeRef = useRef(null);
   const onCloseRef = useRef(onClose);
   const closedByPopRef = useRef(false);
+  const viewportBox = useVisibleViewport();
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -58,6 +62,7 @@ export default function GlassSheet({
       role="dialog"
       aria-modal="true"
       aria-label={title}
+      style={viewportBox || undefined}
       className="kglass bg-b-surface1/60 text-t-primary"
     >
       <div className="kglass-page">
@@ -81,8 +86,10 @@ export default function GlassSheet({
             </svg>
           </button>
         </header>
+        {subheader ? <div className="kglass-sub">{subheader}</div> : null}
         <div className="kglass-scroll">{children}</div>
         {footer ? <footer className="kglass-foot">{footer}</footer> : null}
+        {dock ? <div className="kglass-dock">{dock}</div> : null}
       </div>
     </div>,
     portalRoot

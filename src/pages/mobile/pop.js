@@ -2,6 +2,7 @@ const KINDS = {
   added: '#0f6b4f',
   deleted: '#dc2626',
   downloaded: '#3649a8',
+  info: '#3649a8',
   error: '#dc2626',
   draft: '#a9581a',
 };
@@ -29,6 +30,7 @@ export const pop = {
   added: (text) => push('added', text),
   deleted: (text) => push('deleted', text),
   downloaded: (text) => push('downloaded', text),
+  info: (text) => push('info', text),
   error: (text) => push('error', text),
   draft: (text) => push('draft', text),
 };
