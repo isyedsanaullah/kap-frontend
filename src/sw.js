@@ -66,7 +66,15 @@ for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
   );
 }
 
-/* ── 4. Skip waiting so new SW activates immediately ────────────── */
+/* ── 4. Skip waiting and claim clients so new SW activates immediately ── */
+self.addEventListener('install', () => {
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(self.clients.claim());
+});
+
 self.addEventListener('message', (event) => {
   if (event.data?.type === 'SKIP_WAITING') self.skipWaiting();
 });
