@@ -1,293 +1,358 @@
 // src/pages/products/ProductDetail.jsx
-import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import {
+  Add01Icon,
+  AlertDiamondIcon,
+  CheckmarkCircle02Icon,
+  Clock01Icon,
+  Delete02Icon,
+  PackageIcon,
+  PencilEdit02Icon,
+} from '@hugeicons/core-free-icons';
 import service from '../../api/service';
-import AddStockModal from './AddStockModal';
 import { useOffline } from '../../context/OfflineContext';
-
+import ContentArea, { PageHeader } from '../../components/layout/ContentArea';
+import { Button, Card, ConfirmModal, Label } from '../../components/ui';
+import { AlertBox } from '../../components/shared/AlertBox';
+import { DataTable } from '../../components/shared/DataTable';
+import { EmptyState } from '../../components/shared/EmptyState';
+import { FullPageLoader } from '../../components/shared/Loaders';
+import { StatCardWithoutChart } from '../../components/shared/StatCardWithoutChart';
+import { useToast } from '../../components/shared/toastContext';
+import AddStockModal from './AddStockModal';
 
 const fmt = (v) => (Number(v) || 0).toLocaleString();
+
+const ACTION_LABELS = {
+  STOCK_ADD: 'Stock Added',
+  SALE_CREATE: 'Sale',
+  SALE_DELETE: 'Sale Deleted',
+  SALE_UPDATE_RESTORE: 'Sale Updated (restored)',
+  SALE_UPDATE_DEDUCT: 'Sale Updated (deducted)',
+};
 
 export default function ProductDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [product,   setProduct]  = useState(null);
-  const [logs,      setLogs]     = useState([]);
-  const [loading,   setLoading]  = useState(true);
-  const [error,     setError]    = useState(null);
-  const [showStock, setShowStock] = useState(false);
-  const [deleting,  setDeleting]  = useState(false);
+  const { toast } = useToast();
   const { isOnline, addDraft, DRAFT_TYPES } = useOffline();
 
-  const load = async () => {
+  const [product, setProduct] = useState(null);
+  const [logs, setLogs] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [showStock, setShowStock] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+
+  const load = useCallback(async () => {
     try {
       setLoading(true);
+      setError(null);
       const [prod, stockLogs] = await Promise.all([
         service.getProductById(id),
         service.getStockLogs(id).catch(() => []),
       ]);
       setProduct(prod?.product || prod);
-      const logList = Array.isArray(stockLogs?.logs) ? stockLogs.logs
-                    : Array.isArray(stockLogs) ? stockLogs : [];
+      const logList = Array.isArray(stockLogs?.logs)
+        ? stockLogs.logs
+        : Array.isArray(stockLogs)
+          ? stockLogs
+          : [];
       setLogs(logList);
     } catch (err) {
       setError(err.response?.data?.message || 'Product not found');
-    } finally { setLoading(false); }
-  };
+    } finally {
+      setLoading(false);
+    }
+  }, [id]);
 
-  useEffect(() => { load(); }, [id]);
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const handleDelete = async () => {
-    if (!window.confirm(`Delete "${product?.name}"? This cannot be undone.`)) return;
     try {
       setDeleting(true);
       await service.deleteProduct(id);
+      toast.success(`"${product?.name || 'Product'}" deleted.`);
       navigate('/products');
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to delete product.');
+      const msg = err.response?.data?.message || 'Failed to delete product.';
+      setError(msg);
+      toast.error(msg);
       setDeleting(false);
+      setConfirmDelete(false);
     }
   };
 
-  const stockStatus = (product) => {
-    const s = Number(product?.stock) || 0;
-    if (s === 0) return { label: 'Out of Stock', cls: 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300' };
-    if (s < 5)    return { label: 'Low Stock',    cls: 'bg-orange-100 text-orange-700 dark:bg-orange-900/40 dark:text-orange-300' };
-    return               { label: 'In Stock',     cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' };
-  };
+  if (loading) {
+    return <FullPageLoader label="Loading product details..." />;
+  }
 
-  if (loading) return (
-    <div className="flex items-center justify-center h-64">
-      <div className="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"/>
-    </div>
-  );
+  if (error || !product) {
+    return (
+      <ContentArea maxWidthClass="max-w-5xl mx-auto">
+        <PageHeader
+          breadcrumbs={[{ label: 'Products', href: '/products' }, { label: 'Not Found' }]}
+          onNavigate={navigate}
+        />
+        <Card>
+          <EmptyState
+            icon={PackageIcon}
+            title="Product unavailable"
+            description={error || 'Product not found or may have been deleted.'}
+            actionLabel="Back to Products"
+            onAction={() => navigate('/products')}
+          />
+        </Card>
+      </ContentArea>
+    );
+  }
 
-  if (error || !product) return (
-    <div className="p-6 text-center">
-      <p className="text-red-500">{error || 'Product not found'}</p>
-      <button onClick={() => navigate('/products')} className="mt-4 text-blue-600 hover:underline">← Back to Products</button>
-    </div>
-  );
+  const stock = Number(product.stock) || 0;
+  const status =
+    stock <= 0
+      ? { label: 'Out of Stock', variant: 'red', color: 'red' }
+      : stock < 5
+        ? { label: 'Low Stock', variant: 'yellow', color: 'amber' }
+        : { label: 'In Stock', variant: 'green', color: 'emerald' };
 
-  const status = stockStatus(product);
   const salePrice = Number(product.salePrice) || 0;
-  const buyPrice  = Number(product.buyPrice)  || 0;
-  const margin = (salePrice > 0 && buyPrice > 0)
-    ? (((salePrice - buyPrice) / buyPrice) * 100).toFixed(1) + '%'
-    : '—';
+  const buyPrice = Number(product.buyPrice) || 0;
+  const inventoryValue = stock * buyPrice;
+  const margin =
+    salePrice > 0 && buyPrice > 0
+      ? `${(((salePrice - buyPrice) / buyPrice) * 100).toFixed(1)}%`
+      : '—';
+
+  const stockProgress = stock <= 0 ? 4 : Math.min(100, (stock / 25) * 100);
+  const logColumns = [
+    {
+      key: 'change',
+      header: 'Change',
+      render: (log) => {
+        const qty = log.quantity ?? 0;
+        const isPos = qty > 0;
+        return (
+          <Label variant={isPos ? 'green' : 'red'}>
+            {isPos ? '+' : ''}
+            {qty} units
+          </Label>
+        );
+      },
+    },
+    {
+      key: 'action',
+      header: 'Event',
+      render: (log) => (
+        <div>
+          <p className="font-semibold text-t-primary">{ACTION_LABELS[log.action] || log.action}</p>
+          {log.note && <p className="text-caption text-t-secondary mt-0.5">{log.note}</p>}
+        </div>
+      ),
+    },
+    {
+      key: 'level',
+      header: 'Stock Shift',
+      render: (log) => (
+        <span className="font-mono text-caption text-t-secondary tabular-nums">
+          {log.previousStock} → {log.newStock}
+        </span>
+      ),
+    },
+    {
+      key: 'date',
+      header: 'Date',
+      align: 'right',
+      render: (log) => (
+        <span className="text-caption text-t-tertiary">
+          {log.createdAt ? new Date(log.createdAt).toLocaleDateString() : '—'}
+        </span>
+      ),
+    },
+  ];
 
   return (
-    <main className="p-4 sm:p-6 min-h-[calc(100vh-4rem)]">
-      <div className="max-w-5xl mx-auto space-y-6">
+    <>
+      <ContentArea maxWidthClass="max-w-6xl mx-auto">
+        <PageHeader
+          breadcrumbs={[{ label: 'Products', href: '/products' }, { label: product.name }]}
+          title={product.name}
+          subtitle={[product.category, product.dimensions].filter(Boolean).join(' • ') || 'Inventory Item'}
+          onNavigate={navigate}
+          actions={
+            <>
+              <Button variant="primary" size="sm" icon={Add01Icon} onClick={() => setShowStock(true)}>
+                Add Stock
+              </Button>
+              <Button
+                variant="stroke"
+                size="sm"
+                icon={PencilEdit02Icon}
+                onClick={() => navigate(`/products/${id}/edit`)}
+              >
+                Edit
+              </Button>
+              <Button
+                variant="danger"
+                size="sm"
+                icon={Delete02Icon}
+                loading={deleting}
+                onClick={() => setConfirmDelete(true)}
+              >
+                Delete
+              </Button>
+            </>
+          }
+        />
 
-        {/* Back button */}
-        <button onClick={() => navigate('/products')}
-          className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors">
-          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/>
-          </svg>
-          Back to Products
-        </button>
-
-        {/* Header card */}
-        <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
-          <div className="bg-gradient-to-r from-blue-600 to-indigo-700 p-6 text-white">
-            <div className="flex items-start justify-between gap-4 flex-wrap">
-              <div>
-                <span className={`inline-block text-xs font-semibold px-3 py-1 rounded-full mb-3 ${status.cls}`}>
-                  {status.label}
-                </span>
-                <h1 className="text-2xl font-bold">{product.name}</h1>
-                {product.category && <p className="text-blue-100 mt-1">{product.category}</p>}
-                {product.dimensions && <p className="text-blue-100 text-sm">{product.dimensions}</p>}
+        {/* Entity Banner */}
+        <Card noPadding className="overflow-hidden">
+          <div className="bg-gradient-to-r from-[#0B4D94] to-[#083B74] px-6 py-6 max-md:px-4 max-md:py-5 text-white">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="space-y-1.5 min-w-0">
+                <Label variant={status.variant}>{status.label}</Label>
+                <h2 className="text-h4 font-bold text-white truncate">{product.name}</h2>
+                <p className="text-caption text-white/80">
+                  {[product.category, product.dimensions].filter(Boolean).join(' • ') || 'Standard SKU'}
+                </p>
               </div>
-              <div className="flex gap-2 flex-wrap">
-                <button onClick={() => setShowStock(true)}
-                  className="flex items-center gap-2 px-4 py-2 bg-white/20 hover:bg-white/30 rounded-xl text-white text-sm font-medium transition-colors backdrop-blur-sm">
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4"/>
-                  </svg>
-                  Add Stock
-                </button>
-                <button onClick={() => navigate(`/products/${id}/edit`)}
-                  className="flex items-center gap-2 px-4 py-2 bg-white/20 hover:bg-white/30 rounded-xl text-white text-sm font-medium transition-colors backdrop-blur-sm">
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                  </svg>
-                  Edit
-                </button>
-                <button
-                  onClick={handleDelete}
-                  disabled={deleting}
-                  className="flex items-center gap-2 px-4 py-2 bg-red-500/80 hover:bg-red-600/90 rounded-xl text-white text-sm font-medium transition-colors backdrop-blur-sm disabled:opacity-50 disabled:cursor-not-allowed">
-                  {deleting ? (
-                    <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"/>
-                  ) : (
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                    </svg>
-                  )}
-                  Delete
-                </button>
+              <div className="text-left sm:text-right">
+                <p className="text-caption text-white/75 uppercase tracking-wider">Available Stock</p>
+                <p className="text-h3 font-mono font-bold text-white tabular-nums">{fmt(stock)} units</p>
               </div>
             </div>
           </div>
+        </Card>
 
-          {/* Stats grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 divide-x divide-y sm:divide-y-0 divide-gray-100 dark:divide-gray-700">
-            {[
-              { label: 'Current Stock',   value: `${fmt(product.stock)} units`,                          color: 'text-blue-600 dark:text-blue-400' },
-              { label: 'Buy Price',        value: `PKR ${fmt(product.buyPrice)}`,                          color: 'text-gray-900 dark:text-white' },
-              { label: 'Inventory Value',  value: `PKR ${fmt(buyPrice * (Number(product.stock) || 0))}`,  color: 'text-emerald-600 dark:text-emerald-400' },
-              { label: 'Profit Margin',    value: margin,                                                  color: 'text-violet-600 dark:text-violet-400' },
-            ].map(s => (
-              <div key={s.label} className="p-5 text-center">
-                <p className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-1">{s.label}</p>
-                <p className={`text-xl font-bold ${s.color}`}>{s.value}</p>
-              </div>
-            ))}
-          </div>
+        {/* 4 KPI Stat Cards */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <StatCardWithoutChart label="Current Stock" value={stock} unit="units" color={status.color} />
+          <StatCardWithoutChart label="Buy Price" value={`PKR ${fmt(buyPrice)}`} color="blue" />
+          <StatCardWithoutChart label="Inventory Value" value={`PKR ${fmt(inventoryValue)}`} color="emerald" />
+          <StatCardWithoutChart label="Profit Margin" value={margin} color="purple" />
         </div>
 
-        {/* Details + Info */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm p-6">
-            <h2 className="text-base font-semibold text-gray-900 dark:text-white mb-4">Product Details</h2>
-            <dl className="space-y-3">
+        {/* Product Details & Stock Alert */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <Card title="Product Details" subtitle="Specifications & valuation" icon={PackageIcon}>
+            <dl className="divide-y divide-s-subtle">
               {[
-                ['Category',       product.category   || '—'],
-                ['Dimensions',     product.dimensions || '—'],
-                ['Description',    product.description|| '—'],
-                ['Inventory Value', `PKR ${fmt((product.stock || 0) * (product.buyPrice || 0))}`],
+                ['Category', product.category || '—'],
+                ['Dimensions', product.dimensions || '—'],
+                ['Description', product.description || '—'],
+                ['Inventory Value', `PKR ${fmt(inventoryValue)}`],
               ].map(([k, v]) => (
-                <div key={k} className="flex justify-between items-center text-sm">
-                  <dt className="text-gray-500 dark:text-gray-400">{k}</dt>
-                  <dd className="font-medium text-gray-900 dark:text-white">{v}</dd>
+                <div key={k} className="py-3 first:pt-0 last:pb-0 flex items-start justify-between gap-4 text-body-2">
+                  <dt className="text-t-secondary shrink-0">{k}</dt>
+                  <dd className="font-medium text-t-primary text-right break-words">{v}</dd>
                 </div>
               ))}
             </dl>
-          </div>
+          </Card>
 
-          <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm p-6">
-            <h2 className="text-base font-semibold text-gray-900 dark:text-white mb-4">Stock Alert</h2>
-            {(() => {
-              const stock = Number(product.stock) || 0;
-              const isOut = stock === 0;
-              const isLow = stock > 0 && stock < 5;
+          <Card title="Stock Health" subtitle="Threshold indicator & replenishment status" icon={AlertDiamondIcon}>
+            <div className="space-y-4">
+              {stock <= 0 ? (
+                <AlertBox
+                  variant="danger"
+                  icon={AlertDiamondIcon}
+                  title="Out of Stock — Restock Immediately"
+                  description="This product has 0 units remaining and cannot be sold."
+                  action={
+                    <Button size="sm" variant="primary" icon={Add01Icon} onClick={() => setShowStock(true)}>
+                      Restock
+                    </Button>
+                  }
+                />
+              ) : stock < 5 ? (
+                <AlertBox
+                  variant="warning"
+                  icon={AlertDiamondIcon}
+                  title="Low Stock — Consider Restocking"
+                  description={`Only ${stock} unit${stock !== 1 ? 's' : ''} remaining. Running low.`}
+                  action={
+                    <Button size="sm" variant="primary" icon={Add01Icon} onClick={() => setShowStock(true)}>
+                      Add Stock
+                    </Button>
+                  }
+                />
+              ) : (
+                <AlertBox
+                  variant="success"
+                  icon={CheckmarkCircle02Icon}
+                  title="Healthy Stock Level"
+                  description={`${stock} units available and ready to sell.`}
+                />
+              )}
 
-              const cfg = isOut ? {
-                wrap:    'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800',
-                iconBg:  'bg-red-100 dark:bg-red-900/40',
-                icon:    'text-red-600 dark:text-red-400',
-                badge:   'bg-red-100 dark:bg-red-900/50 text-red-700 dark:text-red-300',
-                label:   'Out of Stock',
-                title:   'Restock Immediately',
-                desc:    'This product has 0 units remaining and cannot be sold.',
-                bar:     'bg-red-500',
-                barW:    4,
-                num:     'text-red-600 dark:text-red-400',
-                path:    'M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z',
-              } : isLow ? {
-                wrap:    'bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800',
-                iconBg:  'bg-amber-100 dark:bg-amber-900/40',
-                icon:    'text-amber-600 dark:text-amber-400',
-                badge:   'bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300',
-                label:   'Low Stock',
-                title:   'Consider Restocking',
-                desc:    `Only ${stock} unit${stock !== 1 ? 's' : ''} remaining. Running low.`,
-                bar:     'bg-amber-500',
-                barW:    Math.min(100, (stock / 25) * 100),
-                num:     'text-amber-600 dark:text-amber-400',
-                path:    'M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z',
-              } : {
-                wrap:    'bg-emerald-50 dark:bg-emerald-900/20 border-emerald-200 dark:border-emerald-800',
-                iconBg:  'bg-emerald-100 dark:bg-emerald-900/40',
-                icon:    'text-emerald-600 dark:text-emerald-400',
-                badge:   'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300',
-                label:   'In Stock',
-                title:   'Healthy Stock Level',
-                desc:    `${stock} units available and ready to sell.`,
-                bar:     'bg-emerald-500',
-                barW:    Math.min(100, (stock / 25) * 100),
-                num:     'text-emerald-600 dark:text-emerald-400',
-                path:    'M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z',
-              };
-
-              return (
-                <div className={`rounded-xl border p-4 ${cfg.wrap}`}>
-                  <div className="flex items-start gap-3">
-                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${cfg.iconBg}`}>
-                      <svg className={`w-5 h-5 ${cfg.icon}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={cfg.path}/>
-                      </svg>
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <span className={`inline-block text-xs font-semibold px-2 py-0.5 rounded-full ${cfg.badge}`}>
-                            {cfg.label}
-                          </span>
-                          <p className="text-sm font-semibold text-gray-900 dark:text-white mt-1">{cfg.title}</p>
-                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{cfg.desc}</p>
-                        </div>
-                        <div className="text-right shrink-0">
-                          <p className={`text-3xl font-bold leading-none ${cfg.num}`}>{stock}</p>
-                          <p className="text-xs text-gray-400 dark:text-gray-500 mt-0.5">units</p>
-                        </div>
-                      </div>
-                      <div className="mt-3 w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
-                        <div className={`h-2 rounded-full transition-all duration-700 ${cfg.bar}`} style={{ width: `${cfg.barW}%` }}/>
-                      </div>
-                    </div>
-                  </div>
+              <div className="space-y-1.5 pt-1">
+                <div className="flex items-center justify-between text-caption">
+                  <span className="text-t-secondary">Benchmark target (25 units)</span>
+                  <span className="font-mono font-bold text-t-primary tabular-nums">{stock} units</span>
                 </div>
-              );
-            })()}
-          </div>
+                <div className="w-full h-2.5 rounded-full bg-b-depth2 overflow-hidden">
+                  <div
+                    className={`h-full rounded-full transition-all duration-500 ${
+                      stock <= 0 ? 'bg-[#DC2626]' : stock < 5 ? 'bg-[#D97706]' : 'bg-[#289A48]'
+                    }`}
+                    style={{ width: `${stockProgress}%` }}
+                  />
+                </div>
+              </div>
+            </div>
+          </Card>
         </div>
 
-        {/* Stock Log */}
+        {/* Stock History */}
         {logs.length > 0 && (
-          <div className="bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
-            <div className="px-6 py-4 border-b border-gray-100 dark:border-gray-700">
-              <h2 className="text-base font-semibold text-gray-900 dark:text-white">Stock History</h2>
-            </div>
-            <div className="divide-y divide-gray-100 dark:divide-gray-700">
-              {logs.slice(0, 20).map((log, i) => {
+          <Card title="Stock History" subtitle="Recent stock additions & sale deductions" icon={Clock01Icon} noPadding>
+            <DataTable
+              columns={logColumns}
+              rows={logs.slice(0, 20)}
+              rowKey={(log, idx) => log._id || idx}
+              renderMobileCard={(log) => {
                 const qty = log.quantity ?? 0;
-                const isPositive = qty > 0;
-                const actionLabel = {
-                  STOCK_ADD:            'Stock Added',
-                  SALE_CREATE:          'Sale',
-                  SALE_DELETE:          'Sale Deleted',
-                  SALE_UPDATE_RESTORE:  'Sale Updated (restored)',
-                  SALE_UPDATE_DEDUCT:   'Sale Updated (deducted)',
-                }[log.action] || log.action;
-
+                const isPos = qty > 0;
                 return (
-                  <div key={i} className="flex items-center justify-between px-6 py-3 text-sm">
-                    <div className="flex flex-col gap-0.5">
-                      <div className="flex items-center gap-2">
-                        <span className={`font-bold ${isPositive ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500 dark:text-red-400'}`}>
-                          {isPositive ? '+' : ''}{qty} units
-                        </span>
-                        <span className="text-xs text-gray-400 dark:text-gray-500">
-                          {log.previousStock} → {log.newStock}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs text-gray-500 dark:text-gray-400">{actionLabel}</span>
-                        {log.note && <span className="text-xs text-gray-600 dark:text-gray-300">— {log.note}</span>}
-                      </div>
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <Label variant={isPos ? 'green' : 'red'}>
+                        {isPos ? '+' : ''}
+                        {qty} units
+                      </Label>
+                      <span className="text-caption text-t-tertiary">
+                        {log.createdAt ? new Date(log.createdAt).toLocaleDateString() : '—'}
+                      </span>
                     </div>
-                    <span className="text-xs text-gray-400 shrink-0 ml-4">{new Date(log.createdAt).toLocaleDateString()}</span>
+                    <p className="text-sub-title-2 font-semibold text-t-primary">
+                      {ACTION_LABELS[log.action] || log.action}
+                    </p>
+                    <p className="text-caption text-t-secondary font-mono">
+                      {log.previousStock} → {log.newStock}
+                      {log.note ? ` • ${log.note}` : ''}
+                    </p>
                   </div>
                 );
-              })}
-            </div>
-          </div>
+              }}
+            />
+          </Card>
         )}
-      </div>
+      </ContentArea>
+
+      <ConfirmModal
+        open={confirmDelete}
+        onClose={() => setConfirmDelete(false)}
+        onConfirm={handleDelete}
+        title="Delete Product"
+        subtitle={product.name}
+        message={`Are you sure you want to delete "${product.name}"? This cannot be undone.`}
+        confirmLabel="Delete Product"
+        variant="danger"
+        loading={deleting}
+      />
 
       {showStock && (
         <AddStockModal
@@ -295,22 +360,22 @@ export default function ProductDetail() {
           onClose={() => setShowStock(false)}
           onStockAdded={async (productId, data) => {
             if (!isOnline) {
-              // Offline: save as draft
               await addDraft(
                 DRAFT_TYPES.ADD_STOCK,
                 { productId, quantity: data.quantity, note: data.note },
                 `Add Stock: +${data.quantity} to ${product.name}`
               );
               setShowStock(false);
+              toast.info('Stock update queued as offline draft.');
             } else {
-              // Online: call API then refresh
               await service.addStock(productId, data);
               setShowStock(false);
+              toast.success(`Added +${data.quantity} units to ${product.name}.`);
               await load();
             }
           }}
         />
       )}
-    </main>
+    </>
   );
 }

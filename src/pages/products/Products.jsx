@@ -1,26 +1,62 @@
 // src/pages/products/Products.jsx
-import React, { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import {
+  Add01Icon,
+  ArrowRight01Icon,
+  DashboardSquare01Icon,
+  Download04Icon,
+  Menu01Icon,
+  PackageIcon,
+} from '@hugeicons/core-free-icons';
 import ProductCard from './ProductCard';
-import Pagination from '../../components/ui/Pagination';
 import service from '../../api/service.js';
+import ContentArea, { PageHeader } from '../../components/layout/ContentArea';
+import { Button, Card, Label, SkeletonCard } from '../../components/ui';
+import { AlertBox } from '../../components/shared/AlertBox';
+import { DataTable } from '../../components/shared/DataTable';
+import { EmptyState } from '../../components/shared/EmptyState';
+import { FilterToolbar } from '../../components/shared/FilterToolbar';
+import { Pagination } from '../../components/shared/Pagination';
+import { SearchBar } from '../../components/shared/SearchBar';
+import { SegmentedControl } from '../../components/shared/SegmentedControl';
+import { useToast } from '../../components/shared/toastContext';
+import { HugeIcon } from '../../components/icons/HugeIcon';
 
 const PAGE_SIZE = 24;
+const VIEW_KEY = 'kap-products-view';
+
+const readInitialView = () => {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'grid';
+  } catch {
+    return 'grid';
+  }
+};
 
 const Products = () => {
   const navigate = useNavigate();
-  const [allProducts,  setAllProducts]  = useState([]);
-  const [products,     setProducts]     = useState([]);
-  const [totalProducts, setTotalProducts] = useState(0);
-  const [currentPage,  setCurrentPage]  = useState(1);
-  const [totalPages,   setTotalPages]   = useState(1);
-  const [loading,      setLoading]      = useState(true);
-  const [exporting,    setExporting]    = useState(false);
-  const [error,        setError]        = useState(null);
-  const [search,       setSearch]       = useState('');
-  const [stockFilter,  setStockFilter]  = useState('all'); // all | low | out
+  const { toast } = useToast();
 
-  /* ── Fetch ALL products once ─────────────────────────────── */
+  const [allProducts, setAllProducts] = useState([]);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [exporting, setExporting] = useState(false);
+  const [error, setError] = useState(null);
+  const [search, setSearch] = useState('');
+  const [stockFilter, setStockFilter] = useState('all'); // all | low | out
+  const [viewMode, setViewMode] = useState(readInitialView);
+
+  const handleChangeView = (mode) => {
+    setViewMode(mode);
+    try {
+      localStorage.setItem(VIEW_KEY, mode);
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  /* Fetch ALL products once */
   const fetchProducts = async () => {
     setLoading(true);
     try {
@@ -35,163 +71,258 @@ const Products = () => {
     }
   };
 
-  /* ── Client-side search + stock filter + pagination ── */
   useEffect(() => {
+    fetchProducts();
+  }, []);
+
+  const filteredProducts = useMemo(() => {
     let list = allProducts;
     if (search.trim()) {
       const q = search.toLowerCase();
-      list = list.filter(p =>
-        p.name?.toLowerCase().includes(q) ||
-        p.category?.toLowerCase().includes(q) ||
-        p.dimensions?.toLowerCase().includes(q) ||
-        p.description?.toLowerCase().includes(q)
+      list = list.filter(
+        (p) =>
+          p.name?.toLowerCase().includes(q) ||
+          p.category?.toLowerCase().includes(q) ||
+          p.dimensions?.toLowerCase().includes(q) ||
+          p.description?.toLowerCase().includes(q)
       );
     }
-    if (stockFilter === 'low') list = list.filter(p => (p.stock || 0) > 0 && (p.stock || 0) < 5);
-    if (stockFilter === 'out') list = list.filter(p => (p.stock || 0) === 0);
+    if (stockFilter === 'low') {
+      list = list.filter((p) => (p.stock || 0) > 0 && (p.stock || 0) < 5);
+    }
+    if (stockFilter === 'out') {
+      list = list.filter((p) => (p.stock || 0) <= 0);
+    }
+    return list;
+  }, [allProducts, search, stockFilter]);
 
-    setTotalProducts(list.length);
-    const pages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
-    setTotalPages(pages);
-    const safePage = Math.min(currentPage, pages);
-    setCurrentPage(safePage);
-    setProducts(list.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE));
-  }, [allProducts, search, stockFilter, currentPage]);
+  const totalProducts = filteredProducts.length;
+  const totalPages = Math.max(1, Math.ceil(totalProducts / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const products = useMemo(
+    () => filteredProducts.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
+    [filteredProducts, safePage]
+  );
 
-  /* ── Export products ──────────────────────────────────────── */
+  /* Export products */
   const handleExport = async () => {
     try {
       setExporting(true);
       const blob = await service.exportProductsExcel();
-      const url  = window.URL.createObjectURL(blob);
+      const url = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
-      link.href  = url;
+      link.href = url;
       link.setAttribute('download', `products_${new Date().toISOString().split('T')[0]}.xlsx`);
       document.body.appendChild(link);
       link.click();
       link.remove();
       window.URL.revokeObjectURL(url);
+      toast.success('Products Excel downloaded.');
     } catch (err) {
       console.error('Export error:', err);
-      setError('Failed to export products');
+      const msg = 'Failed to export products';
+      setError(msg);
+      toast.error(msg);
     } finally {
       setExporting(false);
     }
   };
 
-  useEffect(() => { fetchProducts(); }, []);
+  const stockLabel = (stockVal) => {
+    const s = Number(stockVal) || 0;
+    if (s <= 0) return <Label variant="red">{s} out</Label>;
+    if (s < 5) return <Label variant="yellow">{s} low</Label>;
+    return <Label variant="green">{s} in stock</Label>;
+  };
+
+  const columns = [
+    {
+      key: 'name',
+      header: 'Product',
+      render: (p) => (
+        <div className="min-w-0">
+          <p className="font-semibold text-t-primary truncate">{p.name}</p>
+          {p.description && <p className="text-caption text-t-tertiary truncate max-w-xs">{p.description}</p>}
+        </div>
+      ),
+    },
+    {
+      key: 'category',
+      header: 'Category',
+      render: (p) => <span className="text-caption text-t-secondary">{p.category || '—'}</span>,
+    },
+    {
+      key: 'dimensions',
+      header: 'Dimensions',
+      hideBelow: 'md',
+      render: (p) => <span className="font-mono text-caption text-t-secondary">{p.dimensions || '—'}</span>,
+    },
+    {
+      key: 'buyPrice',
+      header: 'Buy Price',
+      align: 'right',
+      render: (p) => (
+        <span className="font-mono font-bold text-t-primary tabular-nums">
+          PKR {(Number(p.buyPrice) || 0).toLocaleString()}
+        </span>
+      ),
+    },
+    {
+      key: 'stock',
+      header: 'Stock',
+      align: 'right',
+      render: (p) => stockLabel(p.stock),
+    },
+    {
+      key: 'arrow',
+      header: '',
+      align: 'right',
+      render: () => <HugeIcon icon={ArrowRight01Icon} size={15} tone="muted" />,
+    },
+  ];
 
   return (
-    <div className="p-4 sm:p-6 min-h-[calc(100vh-4rem)]">
-      {/* Header */}
-      <div className="flex flex-col gap-4 mb-6">
-        <div className="flex justify-between items-start">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-white">Product Inventory</h1>
-            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-              {loading ? 'Loading…' : `${totalProducts} products · page ${currentPage} of ${totalPages}`}
-            </p>
-          </div>
-          <div className="flex gap-2">
-            <button
-              onClick={() => navigate('/products/new')}
-              className="flex items-center gap-1.5 px-3 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl font-medium text-sm shadow-md hover:shadow-lg transition-all duration-200"
-            >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4"/>
-              </svg>
-              <span className="hidden sm:inline">Add Product</span>
-              <span className="sm:hidden">Add</span>
-            </button>
-            <button
-              onClick={handleExport}
+    <ContentArea maxWidthClass="max-w-7xl mx-auto">
+      <PageHeader
+        title="Product Inventory"
+        subtitle={loading ? 'Loading inventory...' : `${totalProducts} products • page ${safePage} of ${totalPages}`}
+        actions={
+          <>
+            <Button
+              variant="stroke"
+              size="sm"
+              icon={Download04Icon}
+              loading={exporting}
               disabled={exporting}
-              className="flex items-center gap-1.5 px-3 py-2 bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white rounded-xl font-medium text-sm shadow-md hover:shadow-lg transition-all duration-200 disabled:opacity-50"
+              onClick={handleExport}
             >
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/>
-              </svg>
-              <span className="hidden sm:inline">{exporting ? 'Exporting…' : 'Export'}</span>
-              <span className="sm:hidden">↓</span>
-            </button>
-          </div>
-        </div>
+              {exporting ? 'Exporting...' : 'Export Excel'}
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              icon={Add01Icon}
+              onClick={() => navigate('/products/new')}
+            >
+              Add Product
+            </Button>
+          </>
+        }
+      />
 
-        {/* Search + filter row */}
-        <div className="flex flex-wrap gap-2">
-          <div className="relative flex-1 min-w-0">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <svg className="h-4 w-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z"/>
-              </svg>
-            </div>
-            <input
-              placeholder="Search name, category, dimensions, description…"
-              value={search}
-              onChange={e => { setSearch(e.target.value); setCurrentPage(1); }}
-              className="pl-10 pr-4 py-2.5 w-full rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 text-sm"
-            />
-          </div>
-          <div className="flex items-center gap-1 bg-gray-100 dark:bg-gray-800 rounded-xl p-1 shrink-0">
-            {[{ v: 'all', l: 'All' }, { v: 'low', l: 'Low' }, { v: 'out', l: 'Out' }].map(f => (
-              <button key={f.v} onClick={() => { setStockFilter(f.v); setCurrentPage(1); }}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                  stockFilter === f.v
-                    ? 'bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-sm'
-                    : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200'
-                }`}>
-                {f.l}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
+      <FilterToolbar>
+        <SearchBar
+          value={search}
+          onChange={(val) => {
+            setSearch(val);
+            setCurrentPage(1);
+          }}
+          placeholder="Search name, category, dimensions, description..."
+          className="flex-1 min-w-[220px]"
+        />
 
-      {/* Error */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <SegmentedControl
+            value={stockFilter}
+            onChange={(val) => {
+              setStockFilter(val);
+              setCurrentPage(1);
+            }}
+            items={[
+              { id: 'all', label: 'All' },
+              { id: 'low', label: 'Low' },
+              { id: 'out', label: 'Out' },
+            ]}
+          />
+
+          <SegmentedControl
+            value={viewMode}
+            onChange={handleChangeView}
+            items={[
+              { id: 'grid', label: 'Grid', icon: DashboardSquare01Icon },
+              { id: 'list', label: 'List', icon: Menu01Icon },
+            ]}
+          />
+        </div>
+      </FilterToolbar>
+
       {error && (
-        <div className="mb-4 p-4 bg-red-100 dark:bg-red-900/30 border border-red-400 dark:border-red-700 text-red-700 dark:text-red-300 rounded-lg">
-          {error}
-          <button onClick={() => setError(null)} className="float-right font-bold">×</button>
-        </div>
+        <AlertBox
+          variant="danger"
+          title="Inventory Notice"
+          description={error}
+          action={
+            <Button size="xs" variant="stroke" onClick={() => setError(null)}>
+              Dismiss
+            </Button>
+          }
+        />
       )}
 
-      {/* Loading spinner */}
       {loading ? (
-        <div className="flex items-center justify-center py-24">
-          <div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"/>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+          {Array.from({ length: 8 }).map((_, idx) => (
+            <SkeletonCard key={idx} />
+          ))}
         </div>
       ) : products.length === 0 ? (
-        <div className="text-center py-20 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700">
-          <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
-          </svg>
-          <h3 className="mt-4 text-lg font-medium text-gray-900 dark:text-white">No products found</h3>
-          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Get started by adding your first product.</p>
-        </div>
+        <Card>
+          <EmptyState
+            icon={PackageIcon}
+            title="No products found"
+            description="Try adjusting your search query or add your first product."
+            actionLabel="Add Product"
+            onAction={() => navigate('/products/new')}
+          />
+        </Card>
       ) : (
         <>
-          {/* Product Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {products.map(product => (
-              <ProductCard key={product._id} product={product} />
-            ))}
-          </div>
-
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="mt-6">
-              <Pagination
-                currentPage={currentPage}
-                totalPages={totalPages}
-                totalItems={totalProducts}
-                pageSize={PAGE_SIZE}
-                onPageChange={p => setCurrentPage(p)}
-              />
+          {viewMode === 'grid' ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+              {products.map((product) => (
+                <ProductCard key={product._id} product={product} />
+              ))}
             </div>
+          ) : (
+            <Card noPadding>
+              <DataTable
+                columns={columns}
+                rows={products}
+                rowKey="_id"
+                onRowClick={(p) => navigate(`/products/${p._id}`)}
+                renderMobileCard={(p) => (
+                  <div className="space-y-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-sub-title-2 font-bold text-t-primary truncate">{p.name}</p>
+                        {p.category && <p className="text-caption text-t-secondary">{p.category}</p>}
+                      </div>
+                      {stockLabel(p.stock)}
+                    </div>
+                    <div className="flex items-center justify-between text-caption text-t-secondary">
+                      <span>{p.dimensions || 'No dimensions'}</span>
+                      <span className="font-mono font-bold text-t-primary tabular-nums">
+                        PKR {(Number(p.buyPrice) || 0).toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              />
+            </Card>
+          )}
+
+          {totalPages > 1 && (
+            <Pagination
+              currentPage={safePage}
+              totalPages={totalPages}
+              totalItems={totalProducts}
+              pageSize={PAGE_SIZE}
+              onPageChange={(p) => setCurrentPage(p)}
+            />
           )}
         </>
       )}
-    </div>
+    </ContentArea>
   );
 };
 

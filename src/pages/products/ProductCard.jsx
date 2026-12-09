@@ -1,91 +1,88 @@
-import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import { ArrowRight01Icon, PackageIcon } from '@hugeicons/core-free-icons';
+import { Card, Label } from '../../components/ui';
+import { HugeIcon } from '../../components/icons/HugeIcon';
 
 const ProductCard = ({ product }) => {
   const navigate = useNavigate();
+  const stock = Number(product.stock) || 0;
+
+  const status =
+    stock <= 0
+      ? { variant: 'red', label: 'Out of Stock', barColor: 'bg-[#DC2626]', textCls: 'text-[#B91C1C] dark:text-[#F87171]' }
+      : stock < 5
+        ? { variant: 'yellow', label: 'Low Stock', barColor: 'bg-[#D97706]', textCls: 'text-[#B45309] dark:text-[#FBBF24]' }
+        : { variant: 'green', label: 'In Stock', barColor: 'bg-[#289A48]', textCls: 'text-[#1E7B3A] dark:text-[#3DBE63]' };
+
+  const progressPct = Math.max(0, Math.min(100, (stock / 25) * 100));
 
   return (
-    <div
+    <Card
       onClick={() => navigate(`/products/${product._id}`)}
-      className="cursor-pointer bg-white dark:bg-gray-900 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-lg hover:shadow-2xl transition-all duration-300 hover:-translate-y-1 overflow-hidden group"
+      className="cursor-pointer group flex flex-col justify-between gap-4 hover:border-s-highlight transition-colors"
     >
-      <div className="p-5 pb-2 relative">
-        <div className="flex justify-between items-start">
-          <div className="flex-1">
-            <h3 className="text-lg font-bold text-gray-900 dark:text-white line-clamp-1 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-              {product.name}
-            </h3>
-            {product.category && (
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">{product.category}</p>
-            )}
+      <div className="space-y-2.5">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-start gap-2.5 min-w-0">
+            <div className="flex items-center justify-center size-10 rounded-2xl bg-b-surface1 border border-s-subtle shrink-0">
+              <HugeIcon icon={PackageIcon} size={18} tone="brand" />
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-sub-title-1 font-bold text-t-primary group-hover:text-primary-01 transition-colors line-clamp-1">
+                {product.name}
+              </h3>
+              {product.category && (
+                <p className="text-caption text-t-secondary truncate mt-0.5">{product.category}</p>
+              )}
+            </div>
           </div>
-          <div className={`ml-2 min-w-[2rem] h-6 px-2 rounded-full flex items-center justify-center shadow-md bg-gradient-to-br ${
-            Number(product.stock) === 0
-              ? 'from-red-500 to-red-600'
-              : Number(product.stock) < 5
-              ? 'from-orange-500 to-amber-500'
-              : 'from-green-500 to-emerald-500'
-          }`}>
-            <span className="text-white font-bold text-xs">{product.stock}</span>
-          </div>
+          <Label variant={status.variant}>{stock}</Label>
         </div>
 
         {product.description && (
-          <p className="text-gray-500 dark:text-gray-400 text-sm line-clamp-2 leading-relaxed mt-2">
+          <p className="text-caption text-t-secondary line-clamp-2 leading-relaxed">
             {product.description}
           </p>
         )}
       </div>
 
-      <div className="px-5 pb-5 space-y-3 mt-1">
+      <div className="space-y-3 pt-2 border-t border-s-subtle">
         <div className="grid grid-cols-2 gap-3">
-          <div className="space-y-0.5">
-            <div className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider font-medium">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold text-t-tertiary uppercase tracking-wider">
               Dimensions
-            </div>
-            <div className="text-sm font-medium text-gray-900 dark:text-white truncate">
+            </p>
+            <p className="text-caption font-medium text-t-primary truncate mt-0.5">
               {product.dimensions || '—'}
-            </div>
+            </p>
           </div>
-          <div className="space-y-0.5 text-right">
-            <div className="text-xs text-gray-500 dark:text-gray-400 uppercase tracking-wider font-medium">
+          <div className="text-right min-w-0">
+            <p className="text-[11px] font-semibold text-t-tertiary uppercase tracking-wider">
               Buy Price
-            </div>
-            <div className="text-base font-bold text-gray-900 dark:text-white">
+            </p>
+            <p className="text-sub-title-2 font-mono font-bold text-t-primary tabular-nums mt-0.5">
               PKR {(Number(product.buyPrice) || 0).toLocaleString()}
-            </div>
+            </p>
           </div>
         </div>
 
-        {/* Stock bar */}
-        <div className="space-y-1">
-          <div className="flex justify-between text-xs">
-            <span className="text-gray-500 dark:text-gray-400">Stock Level</span>
-            <span className={`font-semibold ${
-              Number(product.stock) === 0
-                ? 'text-red-500'
-                : Number(product.stock) < 5
-                ? 'text-orange-500'
-                : 'text-green-600 dark:text-green-400'
-            }`}>
-              {product.stock} units
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between text-caption">
+            <span className="text-t-secondary">{status.label}</span>
+            <span className={`font-mono font-semibold tabular-nums flex items-center gap-1 ${status.textCls}`}>
+              {stock} units
+              <HugeIcon icon={ArrowRight01Icon} size={13} tone="muted" />
             </span>
           </div>
-          <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-1.5">
+          <div className="w-full bg-b-depth2 rounded-full h-1.5 overflow-hidden">
             <div
-              className={`h-1.5 rounded-full transition-all duration-1000 ${
-                Number(product.stock) === 0
-                  ? 'bg-red-500'
-                  : Number(product.stock) < 5
-                  ? 'bg-gradient-to-r from-orange-400 to-amber-500'
-                  : 'bg-gradient-to-r from-green-500 to-emerald-500'
-              }`}
-              style={{ width: `${Math.min(100, (Number(product.stock) / 25) * 100)}%` }}
+              className={`h-full rounded-full transition-all duration-500 ${status.barColor}`}
+              style={{ width: `${progressPct}%` }}
             />
           </div>
         </div>
       </div>
-    </div>
+    </Card>
   );
 };
 
