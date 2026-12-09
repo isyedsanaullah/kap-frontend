@@ -32,7 +32,7 @@ export function DashboardFooter({
 }
 
 /**
- * PublicFooter — Dark Public Landing Footer wired to company profile
+ * PublicFooter — Core 2.0 Light Public Landing Footer wired to company profile
  */
 export function PublicFooter({
   brandName = 'Karachi Auto Parts',
@@ -45,67 +45,73 @@ export function PublicFooter({
   const year = new Date().getFullYear();
 
   return (
-    <footer className="relative overflow-hidden bg-[#051d3a] text-white/70">
+    <footer className="relative overflow-hidden bg-b-surface2 text-t-secondary border-t border-s-subtle">
       <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[#0B4D94] via-[#289A48] to-[#0B4D94]" />
-      <div className="pointer-events-none absolute -right-24 top-10 size-72 rounded-full bg-[#289A48]/10 blur-[100px]" />
+      <div className="pointer-events-none absolute -right-24 top-10 size-72 rounded-full bg-[#289A48]/[0.06] blur-[100px]" />
+      <div className="pointer-events-none absolute -left-24 bottom-0 size-72 rounded-full bg-[#0B4D94]/[0.05] blur-[100px]" />
 
       <div className="relative mx-auto max-w-7xl px-4 pb-10 pt-14 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-10 border-b border-white/10 pb-10 md:grid-cols-2 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-10 border-b border-s-subtle pb-10 md:grid-cols-2 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-5">
-            <div className="flex items-center gap-2.5">
-              <span className="flex items-center justify-center size-10 rounded-2xl bg-[#0B4D94] text-white font-bold">
+            <div className="flex items-center gap-3">
+              <span className="flex items-center justify-center size-11 rounded-2xl bg-[#0B4D94] text-white font-bold shadow-widget">
                 {shortcut.slice(0, 3)}
               </span>
-              <span className="text-xl font-extrabold text-white tracking-tight">{brandName}</span>
+              <span className="text-xl font-extrabold text-t-primary tracking-tight">{brandName}</span>
             </div>
-            <p className="max-w-md text-sm leading-relaxed text-white/65">{description}</p>
+            <p className="max-w-md text-sm leading-relaxed text-t-secondary">{description}</p>
           </div>
 
-          <div className="space-y-4 lg:col-span-4 lg:col-start-9">
-            <h4 className="text-xs font-bold uppercase tracking-[0.14em] text-white">Contact Details</h4>
+          <div className="space-y-4 lg:col-span-5 lg:col-start-8">
+            <h4 className="text-xs font-bold uppercase tracking-[0.14em] text-t-primary">Contact Details</h4>
             <ul className="space-y-3 text-sm">
               {phone && (
-                <li className="flex items-start gap-3">
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.08] text-[#3DBE63]">
+                <li className="flex items-start gap-3 rounded-2xl bg-b-depth2 border border-s-subtle p-3">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#0B4D94]/[0.09] text-[#0B4D94]">
                     <HugeIcon icon={Call02Icon} size={17} tone="inherit" />
                   </span>
                   <div>
-                    <p className="text-[10px] font-bold uppercase text-white/45">Phone</p>
-                    <a href={`tel:${phone}`} className="font-semibold text-white hover:text-[#3DBE63]">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-t-tertiary">Phone</p>
+                    <a href={`tel:${phone}`} className="font-semibold text-t-primary hover:text-[#0B4D94] transition-colors">
                       {phone}
                     </a>
                   </div>
                 </li>
               )}
               {email && (
-                <li className="flex items-start gap-3">
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.08] text-[#3DBE63]">
+                <li className="flex items-start gap-3 rounded-2xl bg-b-depth2 border border-s-subtle p-3">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#289A48]/[0.10] text-[#1E7B3A]">
                     <HugeIcon icon={Mail01Icon} size={17} tone="inherit" />
                   </span>
                   <div>
-                    <p className="text-[10px] font-bold uppercase text-white/45">Email</p>
-                    <a href={`mailto:${email}`} className="text-white hover:text-[#3DBE63]">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-t-tertiary">Email</p>
+                    <a href={`mailto:${email}`} className="font-semibold text-t-primary hover:text-[#0B4D94] transition-colors">
                       {email}
                     </a>
                   </div>
                 </li>
               )}
               {location && (
-                <li className="flex items-start gap-3">
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.08] text-[#3DBE63]">
+                <li className="flex items-start gap-3 rounded-2xl bg-b-depth2 border border-s-subtle p-3">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#0B4D94]/[0.09] text-[#0B4D94]">
                     <HugeIcon icon={Location01Icon} size={17} tone="inherit" />
                   </span>
                   <div>
-                    <p className="text-[10px] font-bold uppercase text-white/45">Address</p>
-                    <span className="text-white/80">{location}</span>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-t-tertiary">Address</p>
+                    <span className="font-medium text-t-primary">{location}</span>
                   </div>
+                </li>
+              )}
+              {!phone && !email && !location && (
+                <li className="rounded-2xl bg-b-depth2 border border-s-subtle p-3.5 text-xs text-t-tertiary">
+                  Karachi Auto Parts — Heavy Machinery &amp; Spare Parts Portal
                 </li>
               )}
             </ul>
           </div>
         </div>
 
-        <div className="flex flex-col items-center justify-between gap-4 pt-6 text-xs text-white/45 sm:flex-row">
+        <div className="flex flex-col items-center justify-between gap-4 pt-6 text-xs text-t-tertiary sm:flex-row">
           <p>
             © {year} {brandName}. All rights reserved.
           </p>
