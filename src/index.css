@@ -1283,4 +1283,58 @@ html[data-theme="dark"] [data-app]:not([data-theme="light"]) {
   }
 }
 
+/* 3D Export report tiles and stateful animated Download button */
+.kx-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  min-height: 112px;
+  padding: 16px;
+  border-radius: 22px;
+  text-align: left;
+  color: #fff;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--c) 82%, #fff), var(--c) 58%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 6px 0 color-mix(in srgb, var(--c) 55%, #000), 0 16px 20px -10px rgb(0 0 0 / 0.42);
+  animation: kglass-in 0.34s cubic-bezier(0.2, 1.2, 0.4, 1) backwards;
+  animation-delay: calc(var(--i) * 35ms);
+  transition: transform 0.12s ease-out, box-shadow 0.12s ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+.kx-tile:active {
+  transform: translateY(5px);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--c) 55%, #000);
+}
+.kx-tile-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.22);
+}
+.kx-dl-btn {
+  display: grid;
+  place-items: center;
+  min-height: 52px;
+  border-radius: 18px;
+  border: 1px solid rgb(255 255 255 / 0.35);
+  color: #fff;
+  background: linear-gradient(145deg, color-mix(in srgb, #3649a8 82%, #fff), #3649a8 60%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 5px 0 #172258, 0 14px 18px -8px rgb(54 73 168 / 0.5);
+  transition: transform 0.12s ease-out, box-shadow 0.12s ease-out, background 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.kx-dl-btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 #172258; }
+.kx-dl-btn[data-dl-state='downloaded'] {
+  background: linear-gradient(145deg, color-mix(in srgb, #0f6b4f 82%, #fff), #0f6b4f 60%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 5px 0 #063326, 0 14px 18px -8px rgb(15 107 79 / 0.5);
+}
+.kx-dl-ring { transform-origin: 50% 50%; animation: kai-rot 0.85s linear infinite; }
+.kx-dl-arrow { animation: kx-drop 0.7s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .kx-tile, .kx-dl-ring, .kx-dl-arrow { animation: none; transition: none; }
+}
+
 

@@ -274,6 +274,11 @@ const service = {
     return res.data;
   },
 
+  exportMasterPDF: async (reportType, params = {}) => {
+    const res = await api.get(routes.export.masterPDF(reportType), { params, responseType: "blob" });
+    return res.data;
+  },
+
   /* =========================
      PROFILE
   ========================= */

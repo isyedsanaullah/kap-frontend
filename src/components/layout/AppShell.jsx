@@ -258,26 +258,13 @@ export default function AppShell() {
   };
 
   const handleMobilePdfExport = useCallback(
-    async (id, { from, to }) => {
+    async (reportType, params = {}, customFilename = '') => {
       if (!isOnline) throw new Error('Offline');
-      let blob;
-      let filename;
-      if (id === 'sales') {
-        blob = await service.exportSalesPDF({ fromDate: from, toDate: to });
-        filename = `sales-report-${from}-to-${to}.pdf`;
-      } else if (id === 'payments') {
-        blob = await service.exportPaymentsPDF({ fromDate: from, toDate: to });
-        filename = `payments-report-${from}-to-${to}.pdf`;
-      } else if (id === 'stock') {
-        blob = await service.exportProductsPDF();
-        filename = `stock-inventory-${to}.pdf`;
-      } else {
-        throw new Error(`Unknown export report: ${id}`);
-      }
+      const blob = await service.exportMasterPDF(reportType, params);
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = filename;
+      link.download = customFilename || `${reportType}-report.pdf`;
       document.body.appendChild(link);
       link.click();
       link.remove();

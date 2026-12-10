@@ -62,6 +62,7 @@ const routes = {
     paymentsPDF: "/export/payments/pdf",
     productsExcel: "/export/products",
     productsPDF: "/export/products/pdf",
+    masterPDF: (reportType) => `/export/pdf/${reportType}`,
   },
   profile: {
     base: "/profile",
