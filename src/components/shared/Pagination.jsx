@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ArrowLeft01Icon, ArrowRight01Icon } from '@hugeicons/core-free-icons';
 import { HugeIcon } from '../icons/HugeIcon';
+import MobilePagination from '../../pages/mobile/MobilePagination';
 
 /**
  * Core 2.0 Pill Pagination (desktop: numbered pills + Go-to jump; mobile: compact prev/next)
@@ -44,7 +45,17 @@ export function Pagination({
   };
 
   return (
-    <div className={`flex flex-col sm:flex-row items-center justify-between gap-3 bg-b-surface2 border border-s-subtle px-5 max-md:px-4 py-3.5 rounded-3xl shadow-widget ${className}`.trim()}>
+    <>
+      <MobilePagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        totalItems={totalItems}
+        pageSize={pageSize}
+        onPageChange={onPageChange}
+        className={className}
+      />
+
+      <div className={`hidden md:flex flex-row items-center justify-between gap-3 bg-b-surface2 border border-s-subtle px-5 py-3.5 rounded-3xl shadow-widget ${className}`.trim()}>
       <div className="text-caption text-t-secondary font-medium order-2 sm:order-1">
         {from && to && totalItems ? (
           <>
@@ -127,7 +138,8 @@ export function Pagination({
           </button>
         </form>
       </div>
-    </div>
+      </div>
+    </>
   );
 }
 

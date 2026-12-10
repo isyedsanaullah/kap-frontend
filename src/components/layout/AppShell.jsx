@@ -27,7 +27,6 @@ import {
 } from './navConfig';
 
 const MobileReceivePaymentModal = lazy(() => import('../../pages/mobile/MobileReceivePaymentModal'));
-const MobileSearchSheet = lazy(() => import('../mobile/MobileSearchSheet'));
 const MobileAddStockSheet = lazy(() => import('../mobile/MobileAddStockSheet'));
 const MobileAddCustomerSheet = lazy(() => import('../mobile/MobileAddCustomerSheet'));
 const MobileAddProductModal = lazy(() => import('../../pages/mobile/MobileAddProductModal'));
@@ -165,7 +164,13 @@ export default function AppShell() {
   const mobileActions = useMemo(
     () => ({
       openReceivePayment: (customer = null) => openSheet('receive', customer),
-      openSearch: () => openSheet('search', null),
+      openSearch: () => {
+        setNotifOpen(false);
+        setProfileOpen(false);
+        setMoreOpen(false);
+        setActiveSheet({ type: null, payload: null });
+        navigate('/search');
+      },
       openAddStock: (product = null) => openSheet('stock', product),
       openAddCustomer: () => openSheet('customer', null),
       openAddProduct: () => openSheet('product', null),
@@ -174,7 +179,7 @@ export default function AppShell() {
       },
       closeSheet,
     }),
-    [openSheet, closeSheet, isAdmin]
+    [openSheet, closeSheet, isAdmin, navigate, setMoreOpen]
   );
 
   const handleToggleNotifs = useCallback(() => {
@@ -339,7 +344,7 @@ export default function AppShell() {
           <MobileBottomBar
             homeTab={homeTab}
             activePath={location.pathname}
-            searchOpen={activeSheet.type === 'search'}
+            searchOpen={location.pathname === '/search'}
             notifOpen={notifOpen}
             profileOpen={profileOpen}
             unreadCount={unreadCount}
@@ -347,7 +352,7 @@ export default function AppShell() {
             avatarUrl={avatarUrl}
             initials={initials}
             onNavigate={navigate}
-            onOpenSearch={() => openSheet('search')}
+            onOpenSearch={mobileActions.openSearch}
             onToggleNotifs={handleToggleNotifs}
             onToggleProfile={() => handleToggleProfile('bottom')}
           />
@@ -399,16 +404,6 @@ export default function AppShell() {
                 manageHistory={false}
                 initialCustomer={activeSheet.payload}
                 onClose={closeSheet}
-              />
-            )}
-            {activeSheet.type === 'search' && (
-              <MobileSearchSheet
-                open
-                manageHistory={false}
-                onClose={closeSheet}
-                onNavigate={navigate}
-                onSelectAddStock={(product) => openSheet('stock', product)}
-                onSelectReceivePayment={(customer) => openSheet('receive', customer)}
               />
             )}
             {activeSheet.type === 'stock' && (

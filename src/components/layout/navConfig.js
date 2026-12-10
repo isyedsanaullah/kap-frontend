@@ -17,6 +17,7 @@ import {
 
 export const PAGE_TITLES = {
   '/dashboard': 'Dashboard',
+  '/search': 'Search',
   '/products': 'Products',
   '/customers': 'Customers',
   '/sales': 'Sales',

@@ -61,8 +61,9 @@ export default function MobileBottomBar({
   }
 
   const primaryHome = homeTab || { to: '/dashboard', label: 'Home', icon: Home01Icon };
+  const isSearchActive = searchOpen || activePath === '/search';
   const isHomeActive =
-    !searchOpen &&
+    !isSearchActive &&
     !notifOpen &&
     !profileOpen &&
     (activePath === primaryHome.to ||
@@ -94,13 +95,13 @@ export default function MobileBottomBar({
 
       <Tab
         label="Search"
-        active={searchOpen}
+        active={isSearchActive}
         onClick={tap(onOpenSearch)}
         aria-label="Quick search products and customers"
-        aria-expanded={searchOpen}
+        aria-expanded={isSearchActive}
       >
         <span className="kbar-key">
-          <HugeIcon icon={Search01Icon} size={20} active={searchOpen} />
+          <HugeIcon icon={Search01Icon} size={20} active={isSearchActive} />
         </span>
       </Tab>
 
