@@ -59,10 +59,14 @@ export default function MobileHome() {
         onAddStock={() => openAddStock()}
         onAddCustomer={() => openAddCustomer()}
         onAddProduct={() => openAddProduct()}
+        onViewPayments={isAdmin ? () => navigate('/payment-history') : undefined}
+        onViewStock={() => navigate('/stock')}
+        onViewCustomers={() => navigate('/customers')}
+        onViewProducts={() => navigate('/products')}
         onExport={() => openExport()}
       />
 
-      <MobileRecentActivity isOnline={isOnline} onNavigate={navigate} />
+      <MobileRecentActivity isOnline={isOnline} isAdmin={isAdmin} onNavigate={navigate} />
     </div>
   );
 }
