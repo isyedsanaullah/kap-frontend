@@ -329,14 +329,22 @@ export default function Drafts() {
                 <>
                   <div className="flex justify-between text-caption text-t-secondary">
                     <span>{downloadProgress.label}</span>
-                    <span className="font-mono">
-                      {downloadProgress.step}/{downloadProgress.total}
+                    <span className="font-mono font-bold tabular-nums">
+                      {typeof downloadProgress.percent === 'number'
+                        ? `${downloadProgress.percent}%`
+                        : `${Math.round((downloadProgress.step / Math.max(1, downloadProgress.total)) * 100)}%`}
                     </span>
                   </div>
                   <div className="w-full h-2 bg-b-depth2 rounded-full overflow-hidden">
                     <div
                       className="h-full bg-primary-01 rounded-full transition-all duration-300"
-                      style={{ width: `${(downloadProgress.step / downloadProgress.total) * 100}%` }}
+                      style={{
+                        width: `${
+                          typeof downloadProgress.percent === 'number'
+                            ? downloadProgress.percent
+                            : (downloadProgress.step / Math.max(1, downloadProgress.total)) * 100
+                        }%`,
+                      }}
                     />
                   </div>
                 </>

@@ -12,6 +12,8 @@ import {
 } from '@hugeicons/core-free-icons';
 import { useAuth } from '../context/AuthContext';
 import service from '../api/service';
+import { getMeta, setMeta } from '../db/localDB';
+import { cacheCompanySnapshot } from '../utils/offlineMedia';
 import ContentArea from '../components/layout/ContentArea';
 import { usePageHeader } from '../context/headerContext';
 import { Button, CenteredModal, ConfirmModal } from '../components/ui';
@@ -82,7 +84,10 @@ export default function Profile() {
   const [saving, setSaving] = useState(false);
 
   const isAdmin = (profileUser?.role || user?.role) === 'admin';
-  const avatarUrl = company?.ownerImage || '';
+  const avatarUrl =
+    (!navigator.onLine
+      ? company?.ownerImageDataUrl || company?.ownerImage
+      : company?.ownerImage || company?.ownerImageDataUrl) || '';
 
   const revokeObjectUrl = useCallback(() => {
     if (objectUrlRef.current) {
@@ -105,12 +110,23 @@ export default function Profile() {
       email: res.email || '',
       businessDescription: res.businessDescription || '',
     });
-    setLogoUrl(res.logo || '');
+    setLogoUrl(res.logo || res.logoDataUrl || '');
   }, []);
 
   const loadAll = useCallback(async () => {
     setLoadingPage(true);
     try {
+      const [cachedComp, cachedProf] = await Promise.all([
+        getMeta('company_profile').catch(() => null),
+        getMeta('user_profile').catch(() => null),
+      ]);
+      if (cachedComp) applyCompanyState(cachedComp);
+      if (cachedProf) {
+        setProfileUser(cachedProf);
+        setProfileForm({ name: cachedProf.name || '', email: cachedProf.email || '' });
+      }
+      if (!navigator.onLine) return;
+
       const [profRes, compRes] = await Promise.allSettled([
         service.getProfile?.(),
         service.getCompany?.(),
@@ -120,9 +136,11 @@ export default function Profile() {
         const u = profRes.value;
         setProfileUser(u);
         setProfileForm({ name: u.name || '', email: u.email || '' });
+        setMeta('user_profile', u).catch(() => {});
       }
       if (compRes.status === 'fulfilled' && compRes.value) {
-        applyCompanyState(compRes.value);
+        const enriched = await cacheCompanySnapshot(compRes.value, cachedComp);
+        applyCompanyState(enriched || compRes.value);
       }
     } finally {
       setLoadingPage(false);

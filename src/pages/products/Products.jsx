@@ -12,6 +12,7 @@ import {
 } from '@hugeicons/core-free-icons';
 import ProductCard from './ProductCard';
 import service from '../../api/service.js';
+import { getCachedProducts } from '../../db/localDB';
 import ContentArea from '../../components/layout/ContentArea';
 import { usePageHeader } from '../../context/headerContext';
 import { Button, Card, Label, SkeletonCard } from '../../components/ui';
@@ -62,13 +63,24 @@ const Products = () => {
   /* Fetch ALL products once */
   const fetchProducts = async () => {
     setLoading(true);
+    setError(null);
     try {
+      if (!navigator.onLine) {
+        const cached = await getCachedProducts();
+        setAllProducts(Array.isArray(cached) ? cached : []);
+        return;
+      }
       const res = await service.getProducts({ page: 1, limit: 5000 });
       const list = Array.isArray(res?.products) ? res.products : Array.isArray(res) ? res : [];
       setAllProducts(list);
     } catch (err) {
-      console.error('Failed to fetch products:', err);
-      setError(err.response?.data?.message || 'Failed to fetch products');
+      const cached = await getCachedProducts().catch(() => []);
+      if (Array.isArray(cached) && cached.length > 0) {
+        setAllProducts(cached);
+      } else {
+        console.error('Failed to fetch products:', err);
+        setError(err.response?.data?.message || 'Failed to fetch products');
+      }
     } finally {
       setLoading(false);
     }

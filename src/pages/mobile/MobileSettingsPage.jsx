@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import service from '../../api/service';
 import { useAuth } from '../../context/AuthContext';
+import { useOffline } from '../../context/OfflineContext';
 import { usePageHeader } from '../../context/headerContext';
+import { formatBytes } from '../../utils/formatBytes';
 import AvatarCropModal from '../../features/profile/components/AvatarCropModal';
 import {
   MobileChangePasswordSheet,
@@ -94,6 +96,21 @@ function RevokeSvg() {
 export default function MobileSettingsPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const {
+    isOnline,
+    downloadRange,
+    setDownloadRange,
+    syncEstimate,
+    estimateLoading,
+    localStats,
+    downloading,
+    cacheSyncing,
+    syncPercent,
+    syncStageLabel,
+    downloadProgress,
+    downloadAll,
+    fetchSyncEstimate,
+  } = useOffline();
   const fileRef = useRef(null);
   const objectUrlRef = useRef(null);
 
@@ -118,6 +135,7 @@ export default function MobileSettingsPage() {
         service.getProfile?.(),
         service.getCompany?.(),
         service.getSessions?.(),
+        fetchSyncEstimate?.(downloadRange),
       ]);
       if (
         profRes.status === 'fulfilled' &&
@@ -138,7 +156,7 @@ export default function MobileSettingsPage() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [fetchSyncEstimate, downloadRange]);
 
   useEffect(() => {
     loadAll(false);
@@ -307,6 +325,145 @@ export default function MobileSettingsPage() {
           </button>
         ))}
       </div>
+
+      {/* Offline Device Data Range & Download */}
+      <section className="space-y-2.5" aria-label="Offline device data">
+        <div className="flex items-center justify-between px-1">
+          <h2 className="text-caption font-bold uppercase tracking-wider text-t-secondary">
+            Offline Data
+          </h2>
+          <span className="text-[11px] font-bold text-t-secondary tabular-nums">
+            Stored {formatBytes(localStats?.estimatedBytes || 0)}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2" role="group" aria-label="Sales and payment history range">
+          {[
+            { id: '1y', label: '1 Year' },
+            { id: '2y', label: '2 Years' },
+            { id: 'all', label: 'All' },
+          ].map((opt) => {
+            const active = downloadRange === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                aria-pressed={active}
+                disabled={downloading || cacheSyncing}
+                onClick={() => {
+                  navigator.vibrate?.(6);
+                  setDownloadRange(opt.id);
+                }}
+                className={`kf-key !min-h-[44px] !py-2 text-[13px] font-extrabold cursor-pointer ${
+                  active ? 'kf-on' : 'bg-b-surface2 text-t-primary'
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="kset-dev bg-b-surface2 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-t-tertiary">
+                Able to download
+              </p>
+              <p className="text-[20px] font-extrabold text-t-primary tabular-nums leading-tight mt-0.5">
+                {estimateLoading && !syncEstimate
+                  ? '...'
+                  : syncEstimate
+                    ? formatBytes(syncEstimate.estimatedBytes)
+                    : isOnline
+                      ? '—'
+                      : 'Offline'}
+              </p>
+              {syncEstimate?.counts ? (
+                <p className="text-[11px] font-semibold text-t-secondary tabular-nums mt-0.5 truncate">
+                  {syncEstimate.counts.products || 0} prod · {syncEstimate.counts.customers || 0} cust · {syncEstimate.counts.sales || 0} sales
+                  {syncEstimate.counts.payments > 0 ? ` · ${syncEstimate.counts.payments} pay` : ''}
+                </p>
+              ) : null}
+            </div>
+          </div>
+
+          {downloading || cacheSyncing || downloadProgress ? (
+            <div className="space-y-1.5">
+              {(() => {
+                const pct =
+                  typeof downloadProgress?.percent === 'number'
+                    ? downloadProgress.percent
+                    : typeof syncPercent === 'number'
+                      ? syncPercent
+                      : 0;
+                return (
+                  <>
+                    <div className="flex items-center justify-between text-[12px] font-bold">
+                      <span className="text-t-secondary truncate">
+                        {downloadProgress?.label || syncStageLabel || 'Syncing...'}
+                      </span>
+                      <span className="text-[#3649a8] dark:text-[#93c5fd] tabular-nums">{pct}%</span>
+                    </div>
+                    <div className="w-full h-2.5 rounded-full bg-b-surface1 overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-[#3649a8] transition-all duration-300"
+                        style={{ width: `${Math.max(0, Math.min(100, pct))}%` }}
+                      />
+                    </div>
+                  </>
+                );
+              })()}
+            </div>
+          ) : null}
+
+          <button
+            type="button"
+            disabled={!isOnline || downloading || cacheSyncing}
+            onClick={async () => {
+              navigator.vibrate?.(8);
+              if (!isOnline) {
+                pop.error('Offline');
+                return;
+              }
+              const res = await downloadAll(downloadRange);
+              if (res?.success) pop.downloaded('Offline data saved');
+              else if (res?.error) pop.error('Download failed');
+            }}
+            style={{ '--c': '#3649a8', '--i': 0 }}
+            className="kset-tile !min-h-[52px] !py-2.5 w-full flex items-center justify-center gap-2.5 text-white cursor-pointer disabled:opacity-50"
+          >
+            {downloading ? (
+              <SpinnerIcon />
+            ) : (
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
+                <path
+                  d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"
+                  stroke="currentColor"
+                  strokeWidth="2.3"
+                  strokeLinecap="round"
+                />
+                <path
+                  d="M12 4v11m0 0-4-4m4 4 4-4"
+                  stroke="currentColor"
+                  strokeWidth="2.3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            )}
+            <span className="text-[15px] font-extrabold tabular-nums">
+              {downloading
+                ? `Downloading ${
+                    typeof downloadProgress?.percent === 'number'
+                      ? downloadProgress.percent
+                      : syncPercent || 0
+                  }%`
+                : 'Download Now'}
+            </span>
+          </button>
+        </div>
+      </section>
 
       {/* Flat Devices List (no nested sub-boxes, no IP address) */}
       <section className="space-y-2.5" aria-label="Active devices">

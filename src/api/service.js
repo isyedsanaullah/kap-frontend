@@ -412,6 +412,19 @@ const service = {
     const res = await api.delete(routes.auth.revokeAllSessions);
     return res.data;
   },
+
+  /* =========================
+     OFFLINE SYNC
+  ========================= */
+  getSyncStatus: async (params = {}) => {
+    const res = await api.get(routes.sync.status, { params });
+    return res.data;
+  },
+
+  pullSyncChunk: async (params = {}) => {
+    const res = await api.get(routes.sync.pull, { params });
+    return res.data;
+  },
 };
 
 export default service;

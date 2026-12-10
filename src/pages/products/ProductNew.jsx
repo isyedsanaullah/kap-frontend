@@ -59,7 +59,11 @@ const ProductNew = () => {
     if (!isOnline) {
       const localId = `draft_prod_${Date.now()}`;
       await cacheProduct({ ...payload, _id: localId, _isDraft: true, createdAt: new Date().toISOString() });
-      await addDraft(DRAFT_TYPES.CREATE_PRODUCT, payload, `New Product: ${payload.name}`);
+      await addDraft(
+        DRAFT_TYPES.CREATE_PRODUCT,
+        { ...payload, _tempId: localId },
+        `New Product: ${payload.name}`
+      );
       setDraftSaved(true);
       toast.info('Product saved as offline draft.');
       setTimeout(() => navigate('/drafts'), 1500);

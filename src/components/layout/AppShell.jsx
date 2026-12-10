@@ -4,6 +4,8 @@ import { DashboardSquare01Icon, Home01Icon, PackageIcon } from '@hugeicons/core-
 import { useAuth } from '../../context/AuthContext';
 import { useSidebar } from '../../context/sidebarState';
 import { useOffline } from '../../context/OfflineContext';
+import { getMeta } from '../../db/localDB';
+import { cacheCompanySnapshot } from '../../utils/offlineMedia';
 import HeaderProvider from '../../context/HeaderProvider';
 import { MobileActionsContext } from '../../context/mobileActionsContext';
 import useIsMobile from '../../hooks/useIsMobile';
@@ -91,11 +93,17 @@ export default function AppShell() {
   useEffect(() => {
     let active = true;
     const fetchCompany = async () => {
+      const cached = await getMeta('company_profile').catch(() => null);
+      if (active && cached) setCompany((prev) => prev || cached);
+      if (!navigator.onLine) return;
       try {
         const res = await service.getCompany();
-        if (active && res) setCompany(res);
+        if (active && res) {
+          const enriched = await cacheCompanySnapshot(res, cached);
+          if (active) setCompany(enriched || res);
+        }
       } catch {
-        // ignore
+        // ignore offline errors; cached snapshot remains active
       }
     };
     fetchCompany();
@@ -293,7 +301,10 @@ export default function AppShell() {
         .toUpperCase()
     : user?.email?.slice(0, 2).toUpperCase() || 'U';
 
-  const avatarUrl = user?.avatarUrl || company?.ownerImage || '';
+  const avatarUrl =
+    user?.avatarUrl ||
+    (!isOnline ? company?.ownerImageDataUrl || company?.ownerImage : company?.ownerImage || company?.ownerImageDataUrl) ||
+    '';
 
   const handleSignOut = async () => {
     await logout();

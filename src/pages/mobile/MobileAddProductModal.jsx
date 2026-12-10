@@ -160,7 +160,11 @@ export default function MobileAddProductModal({
           _isDraft: true,
           createdAt: new Date().toISOString(),
         });
-        await addDraft(DRAFT_TYPES.CREATE_PRODUCT, payload, `New Product: ${payload.name}`);
+        await addDraft(
+          DRAFT_TYPES.CREATE_PRODUCT,
+          { ...payload, _tempId: localId },
+          `New Product: ${payload.name}`
+        );
         pop.draft('Saved as draft');
         window.dispatchEvent(new CustomEvent('kap-mobile-refresh'));
         onClose?.();

@@ -13,6 +13,7 @@ import {
   Wallet01Icon,
 } from '@hugeicons/core-free-icons';
 import service from '../../api/service';
+import { getCachedSales } from '../../db/localDB';
 import ContentArea from '../../components/layout/ContentArea';
 import { usePageHeader } from '../../context/headerContext';
 import { BottomSheet, Button, Card, Field, Label, Switch } from '../../components/ui';
@@ -70,6 +71,17 @@ const Sales = () => {
   const fetchData = async () => {
     try {
       setLoading(true);
+      setError(null);
+      if (!navigator.onLine) {
+        const cachedSales = await getCachedSales();
+        const sorted = [...(cachedSales || [])].sort(
+          (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+        );
+        setSales(sorted);
+        setEmployees([]);
+        return;
+      }
+
       const [salesRes, , employeesRes] = await Promise.all([
         service.getSales({ getAll: 'true' }),
         service.getCustomersForSale(),
@@ -93,8 +105,17 @@ const Sales = () => {
       setSales(salesList);
       setEmployees(employeeList);
     } catch (err) {
-      console.error('Error fetching sales data:', err);
-      setError(err.response?.data?.message || 'Failed to fetch sales data');
+      const cachedSales = await getCachedSales().catch(() => []);
+      if (Array.isArray(cachedSales) && cachedSales.length > 0) {
+        const sorted = [...cachedSales].sort(
+          (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+        );
+        setSales(sorted);
+        setEmployees([]);
+      } else {
+        console.error('Error fetching sales data:', err);
+        setError(err.response?.data?.message || 'Failed to fetch sales data');
+      }
     } finally {
       setLoading(false);
     }

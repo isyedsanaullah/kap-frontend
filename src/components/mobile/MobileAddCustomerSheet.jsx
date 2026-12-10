@@ -61,7 +61,11 @@ export default function MobileAddCustomerSheet({
           createdAt: new Date().toISOString(),
           dueRemainings: 0,
         });
-        await addDraft(DRAFT_TYPES.CREATE_CUSTOMER, payload, `New Customer: ${payload.name}`);
+        await addDraft(
+          DRAFT_TYPES.CREATE_CUSTOMER,
+          { ...payload, _tempId: localId },
+          `New Customer: ${payload.name}`
+        );
         pop.draft('Saved as draft');
         window.dispatchEvent(new CustomEvent('kap-mobile-refresh'));
         onClose?.();

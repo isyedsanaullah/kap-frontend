@@ -81,6 +81,11 @@ const routes = {
     check: "/due/check",
   },
 
+  sync: {
+    status: "/sync/status",
+    pull: "/sync/pull",
+  },
+
   version: "/version",
 };
 

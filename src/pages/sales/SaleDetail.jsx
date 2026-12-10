@@ -14,6 +14,7 @@ import {
 } from '@hugeicons/core-free-icons';
 import service from '../../api/service';
 import api from '../../api/api';
+import { getCachedSale } from '../../db/localDB';
 import ContentArea from '../../components/layout/ContentArea';
 import { usePageHeader } from '../../context/headerContext';
 import { Button, Card, ConfirmModal, Label } from '../../components/ui';
@@ -41,10 +42,19 @@ export default function SaleDetail() {
   const load = useCallback(async () => {
     try {
       setLoading(true);
+      setError(null);
+      if (!navigator.onLine) {
+        const cached = await getCachedSale(id);
+        if (cached) setSale(cached);
+        else setError('Sale not available offline');
+        return;
+      }
       const data = await service.getSaleById(id);
       setSale(data);
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to load sale');
+      const cached = await getCachedSale(id).catch(() => null);
+      if (cached) setSale(cached);
+      else setError(err.response?.data?.message || 'Failed to load sale');
     } finally {
       setLoading(false);
     }

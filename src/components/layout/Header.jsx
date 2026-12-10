@@ -56,9 +56,10 @@ export default function Header({
     syncing: draftSyncing,
     cacheSyncing,
     downloading,
+    syncPercent,
     syncAll,
     downloadAll,
-    refreshCache,
+    checkAndSyncNewData,
   } = useOffline();
   const headerConfig = useHeaderConfig();
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
@@ -84,8 +85,8 @@ export default function Header({
       window.dispatchEvent(new CustomEvent('kap-mobile-refresh'));
       return;
     }
-    await refreshCache(false);
-    pop.info('Up to date');
+    const res = await checkAndSyncNewData({ silent: false });
+    pop.info(res?.synced ? 'Synced' : 'Up to date');
   };
 
   const initials = user?.name
@@ -230,11 +231,12 @@ export default function Header({
 
             <SyncStatusPill
               isOnline={isMobile ? effectiveOnline : isOnline}
-              isSyncing={isMobile ? combinedSyncing : isSyncing}
+              isSyncing={combinedSyncing}
               lastSyncedAt={lastSyncedAt}
               pendingCount={isMobile ? draftCount || pendingCount : pendingCount}
               needsSync={isMobile && draftCount > 0}
               draftCount={isMobile ? draftCount : 0}
+              syncPercent={syncPercent}
               onSyncClick={isMobile ? handleMobileSyncClick : null}
               isMobile={isMobile}
             />
@@ -394,14 +396,15 @@ export default function Header({
             ) : isMobileSaleDetail ? (
               headerConfig?.extraActions
             ) : (
-              (isMobile || !isOnline || isSyncing || pendingCount > 0) && (
+              (isMobile || !isOnline || combinedSyncing || pendingCount > 0) && (
                 <SyncStatusPill
                   isOnline={isMobile ? effectiveOnline : isOnline}
-                  isSyncing={isMobile ? combinedSyncing : isSyncing}
+                  isSyncing={combinedSyncing}
                   lastSyncedAt={lastSyncedAt}
                   pendingCount={isMobile ? draftCount || pendingCount : pendingCount}
                   needsSync={isMobile && draftCount > 0}
                   draftCount={isMobile ? draftCount : 0}
+                  syncPercent={syncPercent}
                   onSyncClick={isMobile ? handleMobileSyncClick : null}
                   isMobile={isMobile}
                 />

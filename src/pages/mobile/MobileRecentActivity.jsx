@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Invoice01Icon, RefreshIcon, Wallet01Icon } from '@hugeicons/core-free-icons';
 import service from '../../api/service';
-import { getCachedSales } from '../../db/localDB';
+import { getCachedPayments, getCachedSales } from '../../db/localDB';
 import { HugeIcon } from '../../components/icons/HugeIcon';
 import { EmptyState } from '../../components/shared/EmptyState';
 
@@ -54,12 +54,15 @@ export default function MobileRecentActivity({ isOnline = true, onNavigate }) {
     setLoadingActivity(true);
     try {
       if (!navigator.onLine) {
-        const cachedSales = await getCachedSales();
-        const sorted = [...cachedSales]
+        const [cachedSales, cachedPayments] = await Promise.all([
+          getCachedSales(),
+          getCachedPayments(),
+        ]);
+        const sorted = [...(cachedSales || [])]
           .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
           .slice(0, 5);
         setRecentSales(sorted);
-        setRecentPayments([]);
+        setRecentPayments(groupPaymentBatches(cachedPayments || []));
         return;
       }
 
@@ -91,6 +94,9 @@ export default function MobileRecentActivity({ isOnline = true, onNavigate }) {
             ? rawP
             : [];
         setRecentPayments(groupPaymentBatches(pList));
+      } else {
+        const cachedPayments = await getCachedPayments().catch(() => []);
+        setRecentPayments(groupPaymentBatches(cachedPayments || []));
       }
     } catch {
       // ignore transient errors

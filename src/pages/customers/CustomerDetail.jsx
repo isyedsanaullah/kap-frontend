@@ -19,6 +19,7 @@ import {
   Wallet01Icon,
 } from '@hugeicons/core-free-icons';
 import service from '../../api/service';
+import { getCachedCustomer, getCachedSales } from '../../db/localDB';
 import ContentArea from '../../components/layout/ContentArea';
 import { usePageHeader } from '../../context/headerContext';
 import { Button, Card, ConfirmModal, Label, SlideOverModal } from '../../components/ui';
@@ -63,9 +64,51 @@ export default function CustomerDetail() {
   const [editErr, setEditErr] = useState(null);
 
   const load = useCallback(async () => {
+    const buildOfflineCustomer = async () => {
+      const [cust, allSales] = await Promise.all([
+        getCachedCustomer(id),
+        getCachedSales(),
+      ]);
+      if (!cust) return null;
+      const custSales = (allSales || [])
+        .filter((s) => (s.customer?._id || s.customer) === id)
+        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+        .map((s) => ({
+          ...s,
+          dueAmount: Math.max(0, (Number(s.totalAmount) || 0) - (Number(s.paidAmount) || 0)),
+        }));
+      const totalSales = custSales.reduce((acc, s) => acc + (Number(s.totalAmount) || 0), 0);
+      const totalPaid = custSales.reduce((acc, s) => acc + (Number(s.paidAmount) || 0), 0);
+      const totalDue = Math.max(0, totalSales - totalPaid);
+      return {
+        ...cust,
+        sales: custSales,
+        totalSales,
+        totalPaid,
+        totalDue,
+        saleCount: custSales.length,
+      };
+    };
+
     try {
       setLoading(true);
       setError(null);
+      if (!navigator.onLine) {
+        const offlineData = await buildOfflineCustomer();
+        if (offlineData) {
+          setCustomer(offlineData);
+          setEditForm({
+            name: offlineData.name || '',
+            phone: offlineData.phone || '',
+            address: offlineData.address || '',
+            companyName: offlineData.companyName || '',
+          });
+        } else {
+          setError('Customer unavailable offline');
+        }
+        return;
+      }
+
       const data = await service.getCustomerById(id);
       setCustomer(data);
       setEditForm({
@@ -75,7 +118,18 @@ export default function CustomerDetail() {
         companyName: data.companyName || '',
       });
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to load customer');
+      const offlineData = await buildOfflineCustomer().catch(() => null);
+      if (offlineData) {
+        setCustomer(offlineData);
+        setEditForm({
+          name: offlineData.name || '',
+          phone: offlineData.phone || '',
+          address: offlineData.address || '',
+          companyName: offlineData.companyName || '',
+        });
+      } else {
+        setError(err.response?.data?.message || 'Failed to load customer');
+      }
     } finally {
       setLoading(false);
     }

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import service from '../../api/service';
 import { useMobileActions } from '../../context/mobileActionsContext';
-import { getCachedCustomers, getCachedProducts } from '../../db/localDB';
+import { getCachedCustomers, getCachedProducts, getCachedSales } from '../../db/localDB';
 import MobileSearchBar from './MobileSearchBar';
 import MobileSearchResults from './MobileSearchResults';
 import MobileSearchShortcuts from './MobileSearchShortcuts';
@@ -27,10 +27,18 @@ export default function MobileSearchPage() {
     setLoading(true);
     try {
       if (!navigator.onLine) {
-        const [cp, cc] = await Promise.all([getCachedProducts(), getCachedCustomers()]);
+        const [cp, cc, cs] = await Promise.all([
+          getCachedProducts(),
+          getCachedCustomers(),
+          getCachedSales(),
+        ]);
         setProducts(Array.isArray(cp) ? cp : []);
         setCustomers(Array.isArray(cc) ? cc : []);
-        setSales([]);
+        setSales(
+          Array.isArray(cs)
+            ? [...cs].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+            : []
+        );
         return;
       }
 
@@ -58,7 +66,12 @@ export default function MobileSearchPage() {
         const raw = salesRes.value;
         setSales(Array.isArray(raw?.sales) ? raw.sales : Array.isArray(raw) ? raw : []);
       } else {
-        setSales([]);
+        const cachedSales = await getCachedSales().catch(() => []);
+        setSales(
+          Array.isArray(cachedSales)
+            ? [...cachedSales].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+            : []
+        );
       }
     } finally {
       setLoading(false);

@@ -12,6 +12,7 @@ import {
 } from '@hugeicons/core-free-icons';
 import service from '../../api/service';
 import { useOffline } from '../../context/OfflineContext';
+import { getCachedProduct } from '../../db/localDB';
 import ContentArea from '../../components/layout/ContentArea';
 import { usePageHeader } from '../../context/headerContext';
 import { Button, Card, ConfirmModal, Label } from '../../components/ui';
@@ -51,6 +52,13 @@ export default function ProductDetail() {
     try {
       setLoading(true);
       setError(null);
+      if (!navigator.onLine) {
+        const cached = await getCachedProduct(id);
+        if (cached) setProduct(cached);
+        else setError('Product unavailable offline');
+        setLogs([]);
+        return;
+      }
       const [prod, stockLogs] = await Promise.all([
         service.getProductById(id),
         service.getStockLogs(id).catch(() => []),
@@ -63,7 +71,13 @@ export default function ProductDetail() {
           : [];
       setLogs(logList);
     } catch (err) {
-      setError(err.response?.data?.message || 'Product not found');
+      const cached = await getCachedProduct(id).catch(() => null);
+      if (cached) {
+        setProduct(cached);
+        setLogs([]);
+      } else {
+        setError(err.response?.data?.message || 'Product not found');
+      }
     } finally {
       setLoading(false);
     }

@@ -10,7 +10,7 @@ import {
 } from '@hugeicons/core-free-icons';
 import service from '../../api/service';
 import { useOffline } from '../../context/OfflineContext';
-import { cacheCustomer } from '../../db/localDB';
+import { cacheCustomer, getCachedCustomers } from '../../db/localDB';
 import { usePageHeader } from '../../context/headerContext';
 import { Button, Card, Label, SlideOverModal, Switch } from '../../components/ui';
 import FilterToolbar from '../../components/shared/FilterToolbar';
@@ -66,11 +66,22 @@ export default function Customers() {
   const fetchCustomers = useCallback(async () => {
     try {
       setLoading(true);
+      setError(null);
+      if (!navigator.onLine) {
+        const cached = await getCachedCustomers();
+        setCustomers(Array.isArray(cached) ? cached : []);
+        return;
+      }
       const res = await service.getCustomersForSale();
       const list = Array.isArray(res?.customers) ? res.customers : Array.isArray(res) ? res : [];
       setCustomers(list);
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to fetch customers');
+      const cached = await getCachedCustomers().catch(() => []);
+      if (Array.isArray(cached) && cached.length > 0) {
+        setCustomers(cached);
+      } else {
+        setError(err.response?.data?.message || 'Failed to fetch customers');
+      }
     } finally {
       setLoading(false);
     }
@@ -134,7 +145,11 @@ export default function Customers() {
         createdAt: new Date().toISOString(),
         dueRemainings: 0,
       });
-      await addDraft(DRAFT_TYPES.CREATE_CUSTOMER, addForm, `New Customer: ${addForm.name}`);
+      await addDraft(
+        DRAFT_TYPES.CREATE_CUSTOMER,
+        { ...addForm, _tempId: localId },
+        `New Customer: ${addForm.name}`
+      );
       setShowAddModal(false);
       setAddForm({ name: '', phone: '', address: '', companyName: '' });
       toast.info('Saved customer as offline draft');

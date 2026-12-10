@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import service from '../../api/service';
 import { useAuth } from '../../context/AuthContext';
 import { useOffline } from '../../context/OfflineContext';
+import { getMeta, setMeta } from '../../db/localDB';
+import { cacheCompanySnapshot } from '../../utils/offlineMedia';
 import { useTheme } from '../../providers/themeContext';
 
 function detectLocalDevice() {
@@ -61,6 +63,15 @@ export default function MobileProfilePage() {
   useEffect(() => {
     let active = true;
     const load = async () => {
+      const [cachedComp, cachedProf] = await Promise.all([
+        getMeta('company_profile').catch(() => null),
+        getMeta('user_profile').catch(() => null),
+      ]);
+      if (!active) return;
+      if (cachedComp) setCompany((prev) => prev || cachedComp);
+      if (cachedProf) setProfileUser((prev) => ({ ...(prev || {}), ...cachedProf }));
+      if (!navigator.onLine) return;
+
       const [profRes, compRes, sessRes] = await Promise.allSettled([
         service.getProfile?.(),
         service.getCompany?.(),
@@ -73,9 +84,11 @@ export default function MobileProfilePage() {
         (profRes.value._id || profRes.value.name || profRes.value.email)
       ) {
         setProfileUser((prev) => ({ ...(prev || {}), ...profRes.value }));
+        setMeta('user_profile', profRes.value).catch(() => {});
       }
       if (compRes.status === 'fulfilled' && compRes.value) {
-        setCompany(compRes.value);
+        const enriched = await cacheCompanySnapshot(compRes.value, cachedComp);
+        if (active) setCompany(enriched || compRes.value);
       }
       if (sessRes.status === 'fulfilled' && Array.isArray(sessRes.value?.sessions)) {
         setSessions(sessRes.value.sessions);
@@ -94,7 +107,12 @@ export default function MobileProfilePage() {
   const email = currentUser?.email || '';
   const role = currentUser?.role || 'employee';
   const isAdmin = role === 'admin';
-  const avatarUrl = company?.ownerImage || currentUser?.avatarUrl || '';
+  const avatarUrl =
+    (!isOnline
+      ? company?.ownerImageDataUrl || company?.ownerImage
+      : company?.ownerImage || company?.ownerImageDataUrl) ||
+    currentUser?.avatarUrl ||
+    '';
   const showAvatarImg = Boolean(avatarUrl) && failedAvatarUrl !== avatarUrl;
 
   const initials = name

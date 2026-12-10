@@ -8,6 +8,7 @@ import { usePageHeader } from '../context/headerContext';
 import { ConfirmModal } from '../components/ui';
 import { useToast } from '../components/shared/toastContext';
 import SessionsSection from '../features/settings/components/SessionsSection';
+import OfflineStorageSection from '../features/settings/components/OfflineStorageSection';
 import AppearanceSection from '../features/settings/components/AppearanceSection';
 import AccountSection from '../features/settings/components/AccountSection';
 
@@ -101,6 +102,8 @@ export default function Setting() {
         onAskRevokeSingle={(sess) => setConfirmModal({ type: 'single', session: sess })}
         onAskRevokeAll={() => setConfirmModal({ type: 'all' })}
       />
+
+      <OfflineStorageSection />
 
       <AppearanceSection theme={theme} onSelectTheme={setTheme} />
 

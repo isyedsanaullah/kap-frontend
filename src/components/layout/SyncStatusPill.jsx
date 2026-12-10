@@ -47,6 +47,7 @@ export function SyncStatusPill({
   pendingCount = 0,
   needsSync = false,
   draftCount = 0,
+  syncPercent = null,
   onSyncClick = null,
   isMobile = false,
 }) {
@@ -89,15 +90,17 @@ export function SyncStatusPill({
     }
 
     if (isSyncing) {
+      const hasPct = typeof syncPercent === 'number' && Number.isFinite(syncPercent);
+      const label = hasPct ? `${syncPercent}%` : 'Syncing...';
       return (
         <button
           type="button"
           disabled
-          aria-label="Syncing"
-          className="inline-flex items-center gap-1.5 h-9 px-2.5 rounded-full bg-[#F97316]/12 border border-[#F97316]/25 text-[#B45309] dark:text-[#FB923C] text-[11px] font-semibold"
+          aria-label={hasPct ? `Syncing ${syncPercent}%` : 'Syncing'}
+          className="inline-flex items-center gap-1.5 h-9 px-2.5 rounded-full bg-[#F97316]/12 border border-[#F97316]/25 text-[#B45309] dark:text-[#FB923C] text-[11px] font-bold tabular-nums"
         >
           <PhoneCloudSyncIcon mode="syncing" />
-          <span>Syncing...</span>
+          <span>{label}</span>
         </button>
       );
     }
@@ -152,10 +155,15 @@ export function SyncStatusPill({
   }
 
   if (isSyncing) {
+    const hasPct = typeof syncPercent === 'number' && Number.isFinite(syncPercent);
     return (
-      <div className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full bg-[#F97316]/12 border border-[#F97316]/25 text-[#B45309] dark:text-[#FB923C] text-caption font-semibold">
+      <div className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full bg-[#F97316]/12 border border-[#F97316]/25 text-[#B45309] dark:text-[#FB923C] text-caption font-semibold tabular-nums">
         <span className="size-3 rounded-full border-2 border-current border-t-transparent animate-spin" aria-hidden="true" />
-        <span className="hidden sm:inline">Syncing…</span>
+        {hasPct ? (
+          <span>Syncing {syncPercent}%</span>
+        ) : (
+          <span className="hidden sm:inline">Syncing…</span>
+        )}
       </div>
     );
   }

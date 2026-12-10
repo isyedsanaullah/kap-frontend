@@ -11,6 +11,7 @@ import {
   Wallet01Icon,
 } from '@hugeicons/core-free-icons';
 import service from '../api/service';
+import { getCachedCustomers, getCachedPayments, getMeta } from '../db/localDB';
 import ContentArea from '../components/layout/ContentArea';
 import { usePageHeader } from '../context/headerContext';
 import { Button, Card, Label } from '../components/ui';
@@ -172,7 +173,12 @@ export default function PaymentHistory() {
   }, [filterMode, nMonths, selectedYear, selectedMonth]);
 
   const fetchCustomers = async () => {
-    const res = await service.getCustomers().catch(() => null);
+    if (!navigator.onLine) {
+      const cached = await getCachedCustomers().catch(() => []);
+      setCustomers((cached || []).filter((c) => (c.dueRemainings || 0) > 0));
+      return;
+    }
+    const res = await service.getCustomers().catch(async () => getCachedCustomers().catch(() => null));
     if (!res) return;
     const list = Array.isArray(res?.customers) ? res.customers : Array.isArray(res) ? res : [];
     setCustomers(list.filter((c) => (c.dueRemainings || 0) > 0));
@@ -180,17 +186,45 @@ export default function PaymentHistory() {
 
   const fetchCompany = async () => {
     try {
+      if (!navigator.onLine) {
+        const cached = await getMeta('company_profile').catch(() => null);
+        if (cached) setCompany(cached);
+        return;
+      }
       const res = await service.getCompany();
       setCompany(res?.company || res);
     } catch {
-      // non-critical
+      const cached = await getMeta('company_profile').catch(() => null);
+      if (cached) setCompany(cached);
     }
   };
+
+  const loadOfflinePayments = useCallback(async () => {
+    const cached = await getCachedPayments().catch(() => []);
+    const startMs = activeDateRange.startDate
+      ? new Date(`${activeDateRange.startDate}T00:00:00.000Z`).getTime()
+      : null;
+    const endMs = activeDateRange.endDate
+      ? new Date(`${activeDateRange.endDate}T23:59:59.999Z`).getTime()
+      : null;
+
+    return (cached || []).filter((p) => {
+      if (paymentMethod && p.paymentMethod !== paymentMethod) return false;
+      const t = new Date(p.paymentDate || p.createdAt).getTime();
+      if (startMs && t < startMs) return false;
+      if (endMs && t > endMs) return false;
+      return true;
+    });
+  }, [activeDateRange.startDate, activeDateRange.endDate, paymentMethod]);
 
   const fetchPayments = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
+      if (!navigator.onLine) {
+        setPayments(await loadOfflinePayments());
+        return;
+      }
       const params = {
         startDate: activeDateRange.startDate,
         endDate: activeDateRange.endDate,
@@ -203,11 +237,16 @@ export default function PaymentHistory() {
       const list = Array.isArray(res?.payments) ? res.payments : Array.isArray(res) ? res : [];
       setPayments(list);
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to fetch payments');
+      const offlineList = await loadOfflinePayments().catch(() => []);
+      if (offlineList.length > 0) {
+        setPayments(offlineList);
+      } else {
+        setError(err.response?.data?.message || 'Failed to fetch payments');
+      }
     } finally {
       setLoading(false);
     }
-  }, [activeDateRange.startDate, activeDateRange.endDate, paymentMethod]);
+  }, [activeDateRange.startDate, activeDateRange.endDate, paymentMethod, loadOfflinePayments]);
 
   useEffect(() => {
     fetchPayments();

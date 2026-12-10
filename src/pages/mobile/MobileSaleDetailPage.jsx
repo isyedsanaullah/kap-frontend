@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import api from '../../api/api';
 import service from '../../api/service';
+import { getCachedSale } from '../../db/localDB';
 import { usePageHeader } from '../../context/headerContext';
 import { CancelIcon, ConfirmIcon, IconActionButton } from './ActionIcons';
 import GlassSheet from './GlassSheet';
@@ -109,10 +110,22 @@ export default function MobileSaleDetailPage() {
       setLoading(true);
       setError('');
       try {
+        if (!navigator.onLine) {
+          const cached = await getCachedSale(id);
+          if (active) {
+            if (cached) setSale(cached);
+            else setError('Sale unavailable offline');
+          }
+          return;
+        }
         const data = await service.getSaleById(id);
         if (active) setSale(data);
       } catch (err) {
-        if (active) setError(err?.response?.data?.message || 'Sale unavailable');
+        const cached = await getCachedSale(id).catch(() => null);
+        if (active) {
+          if (cached) setSale(cached);
+          else setError(err?.response?.data?.message || 'Sale unavailable');
+        }
       } finally {
         if (active) setLoading(false);
       }

@@ -120,6 +120,7 @@ export default function MobileDraftsPage() {
     removeDraft,
     loadDrafts,
     downloadProgress,
+    syncPercent,
     lastSyncedAtFmt,
   } = useOffline();
 
@@ -200,9 +201,13 @@ export default function MobileDraftsPage() {
   });
 
   const pct =
-    downloadProgress && downloadProgress.total
-      ? Math.round((downloadProgress.step / downloadProgress.total) * 100)
-      : 0;
+    typeof downloadProgress?.percent === 'number'
+      ? downloadProgress.percent
+      : downloadProgress && downloadProgress.total
+        ? Math.round((downloadProgress.step / downloadProgress.total) * 100)
+        : typeof syncPercent === 'number'
+          ? syncPercent
+          : 0;
 
   return (
     <div className="space-y-4 pb-4">
@@ -254,7 +259,11 @@ export default function MobileDraftsPage() {
         </div>
 
         {downloadProgress && !downloadProgress.error ? (
-          <div className="relative z-10 mt-3 w-full">
+          <div className="relative z-10 mt-3 w-full space-y-1">
+            <div className="flex items-center justify-between text-[11px] font-bold text-white/90 tabular-nums">
+              <span className="truncate">{downloadProgress.label}</span>
+              <span>{downloadProgress.done ? 100 : pct}%</span>
+            </div>
             <div className="w-full h-2 rounded-full bg-white/25 overflow-hidden">
               <div
                 className="h-full rounded-full bg-white transition-all duration-300"
