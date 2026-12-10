@@ -79,6 +79,13 @@ export default function AppShell() {
   const isDashboard = location.pathname === '/dashboard';
   const hideMobileBack = isMobile && MAIN_MOBILE_PATHS.has(location.pathname);
   const isMobileProfile = isMobile && location.pathname === '/profile';
+  const isMobileSettings =
+    isMobile && (location.pathname === '/settings' || location.pathname === '/setting');
+  const isMobileDrafts = isMobile && location.pathname === '/drafts';
+  const isMobileSaleDetail =
+    isMobile &&
+    /^\/sales\/[^/]+$/.test(location.pathname) &&
+    location.pathname !== '/sales/new';
   const pageTitle = getPageTitle(location.pathname);
 
   useEffect(() => {
@@ -350,6 +357,9 @@ export default function AppShell() {
             isMobile={isMobile}
             hideMobileBack={hideMobileBack}
             isMobileProfile={isMobileProfile}
+            isMobileSettings={isMobileSettings}
+            isMobileDrafts={isMobileDrafts}
+            isMobileSaleDetail={isMobileSaleDetail}
             homePath={effectiveHomePath}
             user={user}
             avatarUrl={avatarUrl}

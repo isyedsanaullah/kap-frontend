@@ -3,6 +3,7 @@
 const routes = {
   auth: {
     login:              "/auth/login",
+    logout:             "/auth/logout",
     sessions:           "/auth/sessions",
     revokeSession:      (id) => `/auth/sessions/${id}`,
     revokeAllSessions:  "/auth/sessions",
@@ -66,6 +67,7 @@ const routes = {
   },
   profile: {
     base: "/profile",
+    changePassword: "/profile/password",
     company: "/profile/company",
     companyPublic: "/profile/company/public",
   },

@@ -10,6 +10,9 @@ const MobileSearchPage = lazy(() => import('../../pages/mobile/MobileSearchPage'
 const MobileNotificationsPage = lazy(() => import('../../pages/mobile/MobileNotificationsPage'));
 const MobileCreateSalePage = lazy(() => import('../../pages/mobile/MobileCreateSalePage'));
 const MobileProfilePage = lazy(() => import('../../pages/mobile/MobileProfilePage'));
+const MobileSettingsPage = lazy(() => import('../../pages/mobile/MobileSettingsPage'));
+const MobileDraftsPage = lazy(() => import('../../pages/mobile/MobileDraftsPage'));
+const MobileSaleDetailPage = lazy(() => import('../../pages/mobile/MobileSaleDetailPage'));
 const Products = lazy(() => import('../../pages/products/Products'));
 const ProductNew = lazy(() => import('../../pages/products/ProductNew'));
 const ProductDetail = lazy(() => import('../../pages/products/ProductDetail'));
@@ -69,7 +72,7 @@ export default function AppRoutes({ homePath = '/dashboard', isMobile = false })
         {/* Sales */}
         <Route path="/sales" element={<Sales />} />
         <Route path="/sales/new" element={isMobile ? <MobileCreateSalePage /> : <SaleEdit />} />
-        <Route path="/sales/:id" element={<SaleDetail />} />
+        <Route path="/sales/:id" element={isMobile ? <MobileSaleDetailPage /> : <SaleDetail />} />
         <Route path="/sales/:id/edit" element={<SaleEdit />} />
 
         {/* Analytics */}
@@ -86,9 +89,9 @@ export default function AppRoutes({ homePath = '/dashboard', isMobile = false })
         <Route path="/profile" element={isMobile ? <MobileProfilePage /> : <Profile />} />
         <Route path="/notifications" element={isMobile ? <MobileNotificationsPage /> : <Notifications />} />
         <Route path="/stock" element={<Stock />} />
-        <Route path="/drafts" element={<Drafts />} />
-        <Route path="/settings" element={<Setting />} />
-        <Route path="/setting" element={<Setting />} />
+        <Route path="/drafts" element={isMobile ? <MobileDraftsPage /> : <Drafts />} />
+        <Route path="/settings" element={isMobile ? <MobileSettingsPage /> : <Setting />} />
+        <Route path="/setting" element={isMobile ? <MobileSettingsPage /> : <Setting />} />
 
         <Route path="*" element={<NotFoundView homePath={homePath} />} />
       </Routes>

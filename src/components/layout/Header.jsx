@@ -14,7 +14,9 @@ import {
 import { HugeIcon } from '../icons/HugeIcon';
 import { Button } from '../ui/Button';
 import { usePWASync } from '../../hooks/usePWASync';
+import { useOffline } from '../../context/OfflineContext';
 import { useHeaderConfig } from '../../context/headerContext';
+import { pop } from '../../pages/mobile/pop';
 import HeaderSearch from './HeaderSearch';
 import SyncStatusPill from './SyncStatusPill';
 import ExportDropdown from './ExportDropdown';
@@ -31,6 +33,9 @@ export default function Header({
   isMobile = false,
   hideMobileBack = false,
   isMobileProfile = false,
+  isMobileSettings = false,
+  isMobileDrafts = false,
+  isMobileSaleDetail = false,
   homePath = '/dashboard',
   user,
   avatarUrl = '',
@@ -44,10 +49,44 @@ export default function Header({
   onNavigate,
 }) {
   const { isOnline, isSyncing, lastSyncedAt, pendingCount } = usePWASync();
+  const {
+    isOnline: offlineOnline,
+    pendingCount: draftPending,
+    failedCount: draftFailed,
+    syncing: draftSyncing,
+    cacheSyncing,
+    downloading,
+    syncAll,
+    downloadAll,
+    refreshCache,
+  } = useOffline();
   const headerConfig = useHeaderConfig();
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [failedAvatarUrl, setFailedAvatarUrl] = useState(null);
   const showAvatarImg = Boolean(avatarUrl) && failedAvatarUrl !== avatarUrl;
+
+  const effectiveOnline = isOnline && offlineOnline;
+  const draftCount = draftPending + draftFailed;
+  const combinedSyncing = isSyncing || draftSyncing || cacheSyncing || downloading;
+
+  const handleMobileSyncClick = async () => {
+    if (!effectiveOnline) {
+      pop.error('Offline');
+      return;
+    }
+    if (draftCount > 0) {
+      const res = await syncAll();
+      if (res?.okCount > 0 && res?.failCount === 0) {
+        pop.added(`${res.okCount} synced`);
+      } else if (res?.failCount > 0) {
+        pop.error(`${res.failCount} failed`);
+      }
+      window.dispatchEvent(new CustomEvent('kap-mobile-refresh'));
+      return;
+    }
+    await refreshCache(false);
+    pop.info('Up to date');
+  };
 
   const initials = user?.name
     ? user.name
@@ -190,10 +229,13 @@ export default function Header({
             </div>
 
             <SyncStatusPill
-              isOnline={isOnline}
-              isSyncing={isSyncing}
+              isOnline={isMobile ? effectiveOnline : isOnline}
+              isSyncing={isMobile ? combinedSyncing : isSyncing}
               lastSyncedAt={lastSyncedAt}
-              pendingCount={pendingCount}
+              pendingCount={isMobile ? draftCount || pendingCount : pendingCount}
+              needsSync={isMobile && draftCount > 0}
+              draftCount={isMobile ? draftCount : 0}
+              onSyncClick={isMobile ? handleMobileSyncClick : null}
               isMobile={isMobile}
             />
 
@@ -251,19 +293,122 @@ export default function Header({
                   </g>
                 </svg>
               </button>
+            ) : isMobileSettings ? (
+              headerConfig?.hasRefresh && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.vibrate?.(6);
+                    headerConfig?.onRefresh?.();
+                  }}
+                  disabled={Boolean(headerConfig?.refreshing)}
+                  aria-label="Refresh settings"
+                  title="Refresh"
+                  className="kprof-gear-btn size-11 grid place-items-center bg-b-surface2 text-t-primary cursor-pointer disabled:opacity-55"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    width="20"
+                    height="20"
+                    aria-hidden="true"
+                    className={headerConfig?.refreshing ? 'kai-spin' : ''}
+                  >
+                    <path
+                      d="M20 12a8 8 0 1 1-2.5-5.8M20 3v5h-5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                </button>
+              )
+            ) : isMobileDrafts ? (
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    navigator.vibrate?.(6);
+                    if (!effectiveOnline) {
+                      pop.error('Offline');
+                      return;
+                    }
+                    downloadAll?.();
+                  }}
+                  disabled={downloading || !effectiveOnline}
+                  aria-label="Download offline data"
+                  title="Download Offline Data"
+                  className="kprof-gear-btn size-11 grid place-items-center bg-b-surface2 text-t-primary cursor-pointer disabled:opacity-45"
+                >
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
+                    <path
+                      d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                    />
+                    <g className={downloading ? 'kdraft-dl-arrow' : ''}>
+                      <path
+                        d="M12 4v11m0 0-4-4m4 4 4-4"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </g>
+                  </svg>
+                </button>
+
+                {headerConfig?.hasRefresh && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.vibrate?.(6);
+                      headerConfig?.onRefresh?.();
+                    }}
+                    disabled={Boolean(headerConfig?.refreshing)}
+                    aria-label="Refresh drafts"
+                    title="Refresh"
+                    className="kprof-gear-btn size-11 grid place-items-center bg-b-surface2 text-t-primary cursor-pointer disabled:opacity-55"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="20"
+                      height="20"
+                      aria-hidden="true"
+                      className={headerConfig?.refreshing ? 'kai-spin' : ''}
+                    >
+                      <path
+                        d="M20 12a8 8 0 1 1-2.5-5.8M20 3v5h-5"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </button>
+                )}
+              </div>
+            ) : isMobileSaleDetail ? (
+              headerConfig?.extraActions
             ) : (
               (isMobile || !isOnline || isSyncing || pendingCount > 0) && (
                 <SyncStatusPill
-                  isOnline={isOnline}
-                  isSyncing={isSyncing}
+                  isOnline={isMobile ? effectiveOnline : isOnline}
+                  isSyncing={isMobile ? combinedSyncing : isSyncing}
                   lastSyncedAt={lastSyncedAt}
-                  pendingCount={pendingCount}
+                  pendingCount={isMobile ? draftCount || pendingCount : pendingCount}
+                  needsSync={isMobile && draftCount > 0}
+                  draftCount={isMobile ? draftCount : 0}
+                  onSyncClick={isMobile ? handleMobileSyncClick : null}
                   isMobile={isMobile}
                 />
               )
             )}
 
-            {headerConfig?.hasRefresh && (
+            {!isMobileSettings && !isMobileDrafts && !isMobileSaleDetail && headerConfig?.hasRefresh && (
               <Button
                 type="button"
                 variant="stroke"
@@ -277,13 +422,13 @@ export default function Header({
               </Button>
             )}
 
-            {headerConfig?.exportOptions?.length > 0 && (
+            {!isMobileSaleDetail && headerConfig?.exportOptions?.length > 0 && (
               <ExportDropdown options={headerConfig.exportOptions} />
             )}
 
-            {headerConfig?.extraActions}
+            {!isMobileSaleDetail && headerConfig?.extraActions}
 
-            {headerConfig?.primaryAction && (
+            {!isMobileDrafts && !isMobileSaleDetail && headerConfig?.primaryAction && (
               <Button
                 type="button"
                 variant={headerConfig.primaryAction.variant || 'primary'}

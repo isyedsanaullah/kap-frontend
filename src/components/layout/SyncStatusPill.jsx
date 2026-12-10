@@ -25,21 +25,29 @@ function PhoneCloudSyncIcon({ mode }) {
         </g>
       )}
       {mode === 'synced' && <path d="m9.6 13.4 1.6 1.6 3.3-3.5" />}
+      {mode === 'pending' && (
+        <>
+          <path d="M12 15.8V11m0 0-2 2m2-2 2 2" />
+        </>
+      )}
       {mode === 'offline' && <path d="M3.5 3.5 20.5 20.5" />}
     </svg>
   );
 }
 
 /**
- * SyncStatusPill — Online / Syncing / Synced ✓ indicator via usePWASync
+ * SyncStatusPill — Online / Syncing / Synced ✓ indicator
  * - Desktop: Unchanged badge behavior
- * - Phone (< 768px): Cloud with animated circular arrows + "Syncing...", cloud check (Synced), or cloud slash (Offline)
+ * - Phone (< 768px): Clickable cloud SVG; shows a pulsing dot when device drafts need sync.
  */
 export function SyncStatusPill({
   isOnline,
   isSyncing,
   lastSyncedAt,
   pendingCount = 0,
+  needsSync = false,
+  draftCount = 0,
+  onSyncClick = null,
   isMobile = false,
 }) {
   const [showSynced, setShowSynced] = useState(false);
@@ -53,45 +61,79 @@ export function SyncStatusPill({
       clearTimeout(tHide);
     };
   }, [lastSyncedAt]);
-
   if (isMobile) {
+    const showDot = !isSyncing && (needsSync || draftCount > 0 || pendingCount > 0);
+    const countLabel = draftCount || pendingCount;
+
     if (!isOnline) {
       return (
-        <div
+        <button
+          type="button"
+          onClick={() => {
+            navigator.vibrate?.(6);
+            onSyncClick?.();
+          }}
           aria-label="Offline"
           title="Offline"
-          className="inline-flex items-center gap-1.5 h-9 px-2.5 rounded-full bg-[#DC2626]/10 border border-[#DC2626]/25 text-[#B91C1C] dark:text-[#F87171] text-caption font-semibold"
+          className="relative inline-flex items-center gap-1.5 h-9 px-2.5 rounded-full bg-[#DC2626]/10 border border-[#DC2626]/25 text-[#B91C1C] dark:text-[#F87171] text-caption font-semibold cursor-pointer"
         >
           <PhoneCloudSyncIcon mode="offline" />
-          {pendingCount > 0 && (
+          {countLabel > 0 && (
             <span className="px-1.5 py-0.25 rounded-full bg-[#DC2626] text-white text-[10px] font-bold leading-tight tabular-nums">
-              {pendingCount}
+              {countLabel}
             </span>
           )}
-        </div>
+          {showDot && <span className="ksync-dot" aria-hidden="true" />}
+        </button>
       );
     }
 
     if (isSyncing) {
       return (
-        <div
+        <button
+          type="button"
+          disabled
           aria-label="Syncing"
           className="inline-flex items-center gap-1.5 h-9 px-2.5 rounded-full bg-[#F97316]/12 border border-[#F97316]/25 text-[#B45309] dark:text-[#FB923C] text-[11px] font-semibold"
         >
           <PhoneCloudSyncIcon mode="syncing" />
           <span>Syncing...</span>
-        </div>
+        </button>
+      );
+    }
+
+    if (showDot) {
+      return (
+        <button
+          type="button"
+          onClick={() => {
+            navigator.vibrate?.(8);
+            onSyncClick?.();
+          }}
+          aria-label="Sync pending drafts"
+          title="Tap to sync pending drafts"
+          className="relative inline-flex items-center gap-1.5 h-9 px-2.5 rounded-full bg-[#F97316]/12 border border-[#F97316]/30 text-[#B45309] dark:text-[#FB923C] text-[11px] font-bold cursor-pointer"
+        >
+          <PhoneCloudSyncIcon mode="pending" />
+          {countLabel > 0 && <span className="tabular-nums">{countLabel}</span>}
+          <span className="ksync-dot" aria-hidden="true" />
+        </button>
       );
     }
 
     return (
-      <div
+      <button
+        type="button"
+        onClick={() => {
+          navigator.vibrate?.(6);
+          onSyncClick?.();
+        }}
         aria-label="Synced"
         title="Synced"
-        className="inline-flex items-center justify-center h-9 px-2.5 rounded-full bg-[#289A48]/12 border border-[#289A48]/25 text-[#1E7B3A] dark:text-[#3DBE63]"
+        className="relative inline-flex items-center justify-center h-9 px-2.5 rounded-full bg-[#289A48]/12 border border-[#289A48]/25 text-[#1E7B3A] dark:text-[#3DBE63] cursor-pointer"
       >
         <PhoneCloudSyncIcon mode="synced" />
-      </div>
+      </button>
     );
   }
 

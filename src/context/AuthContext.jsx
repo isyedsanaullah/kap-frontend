@@ -1,7 +1,7 @@
 // src/context/AuthContext.jsx
 import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import { jwtDecode } from "jwt-decode";
-import {
+import api, {
   setAccessToken as setApiToken,
   clearAccessToken,
   registerLogoutHandler,
@@ -61,7 +61,13 @@ export const AuthProvider = ({ children }) => {
   const timerRef              = useRef(null);
 
   /* ── Logout ───────────────────────────────────────────────── */
-  const logout = useCallback((message) => {
+  const logout = useCallback((message, options = {}) => {
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (!options?.skipApi && token) {
+      api
+        .post("/auth/logout", {}, { headers: { Authorization: `Bearer ${token}` } })
+        .catch(() => {});
+    }
     clearAccessToken();
     setUser(null);
     localStorage.removeItem(TOKEN_KEY);
@@ -79,6 +85,30 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     registerLogoutHandler(logout);
   }, [logout]);
+
+  // Keep user state + localStorage synced when profile details are edited
+  useEffect(() => {
+    const onProfileUpdated = (e) => {
+      const updated = e?.detail;
+      if (!updated) return;
+      setUser((prev) => {
+        if (!prev) return prev;
+        const next = {
+          ...prev,
+          name: updated.name ?? prev.name,
+          email: updated.email ?? prev.email,
+        };
+        try {
+          localStorage.setItem(USER_KEY, JSON.stringify(next));
+        } catch {
+          // ignore storage errors
+        }
+        return next;
+      });
+    };
+    window.addEventListener("profile-updated", onProfileUpdated);
+    return () => window.removeEventListener("profile-updated", onProfileUpdated);
+  }, []);
 
   /* ── Friday Noon Session Cutoff Checker ──────────────────── */
   const startSessionCutoffChecker = useCallback(() => {

@@ -46,10 +46,14 @@ api.interceptors.response.use(
     }
 
     /* ── 401 on protected requests → clear auth state ────────── */
-    // Do NOT logout for /auth/login 401s (that's just bad credentials)
+    // Do NOT logout for /auth/login or /auth/logout 401s
     // Do NOT logout for database errors (handled above)
-    if (status === 401 && !url.includes("/auth/login")) {
-      _logoutFn?.();
+    if (status === 401 && !url.includes("/auth/login") && !url.includes("/auth/logout")) {
+      const msg =
+        code === "SESSION_REVOKED"
+          ? "Your session was logged out from another device."
+          : undefined;
+      _logoutFn?.(msg, { skipApi: true });
     }
 
     /* ── Offline mutation counter ────────────────────────────── */

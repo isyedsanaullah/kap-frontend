@@ -12,6 +12,11 @@ const service = {
     return res.data;
   },
 
+  logout: async () => {
+    const res = await api.post(routes.auth.logout);
+    return res.data;
+  },
+
   /* =========================
      ANALYTICS
   ========================= */

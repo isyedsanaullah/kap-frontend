@@ -90,6 +90,7 @@ export const OfflineProvider = ({ children }) => {
   const [showSyncBanner, setShowSyncBanner] = useState(false);
   const [syncResults,    setSyncResults]    = useState(null);
   const [downloading,    setDownloading]    = useState(false);
+  const [cacheSyncing,   setCacheSyncing]   = useState(false);
   const [downloadProgress, setDownloadProgress] = useState(null); // { step, total }
   const [lastSyncedAt,   setLastSyncedAt]   = useState(
     () => localStorage.getItem(LAST_SYNC_KEY) || null
@@ -146,8 +147,9 @@ export const OfflineProvider = ({ children }) => {
   }, []);
 
   /* ── Auto-refresh cache in background ───────────────────── */
-  const refreshCache = useCallback(async (silent = true) => {
+  const refreshCache = useCallback(async () => {
     if (!navigator.onLine || !localStorage.getItem('kap_token')) return;
+    setCacheSyncing(true);
     try {
       const [prodRes, custRes, salesRes] = await Promise.allSettled([
         service.getProducts({ limit: 10000 }),
@@ -167,7 +169,9 @@ export const OfflineProvider = ({ children }) => {
       const now = new Date().toISOString();
       localStorage.setItem(LAST_SYNC_KEY, now);
       setLastSyncedAt(now);
-    } catch { /* silent */ }
+    } catch { /* silent */ } finally {
+      setCacheSyncing(false);
+    }
   }, []);
 
   /* ── Periodic cache refresh (every 5 min when online) ───── */
@@ -263,12 +267,12 @@ export const OfflineProvider = ({ children }) => {
     }
   }, [isOnline, loadDrafts]);
 
-  /* ── Sync all pending drafts ─────────────────────────────── */
+  /* ── Sync all pending & failed drafts ────────────────────── */
   const syncAll = useCallback(async () => {
-    if (!isOnline) return;
+    if (!isOnline) return { okCount: 0, failCount: 0, results: [] };
     const all     = await getDrafts();
-    const pending = all.filter(d => d.status === 'pending');
-    if (!pending.length) return;
+    const pending = all.filter(d => d.status === 'pending' || d.status === 'failed');
+    if (!pending.length) return { okCount: 0, failCount: 0, results: [] };
 
     setSyncing(true);
     setSyncResults(null);
@@ -293,6 +297,8 @@ export const OfflineProvider = ({ children }) => {
     await loadDrafts();
     window.dispatchEvent(new CustomEvent('kap-draft-change'));
     setSyncing(false);
+    const okCount = results.filter(r => r.success).length;
+    return { okCount, failCount: results.length - okCount, results };
   }, [isOnline, loadDrafts, refreshCache]);
 
   const pendingCount = drafts.filter(d => d.status === 'pending').length;
@@ -312,6 +318,7 @@ export const OfflineProvider = ({ children }) => {
       pendingCount,
       failedCount,
       syncing,
+      cacheSyncing,
       syncResults,
       setSyncResults,
       showSyncBanner,
