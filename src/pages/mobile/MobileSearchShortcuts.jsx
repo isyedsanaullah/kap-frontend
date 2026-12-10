@@ -7,29 +7,30 @@ import { HugeIcon } from '../../components/icons/HugeIcon';
  */
 export default function MobileSearchShortcuts({ onCustomers, onSales, onProducts }) {
   const items = [
-    { key: 'customers', label: 'Customers', icon: UserGroupIcon, onClick: onCustomers },
-    { key: 'sales', label: 'Sales', icon: Invoice01Icon, onClick: onSales },
-    { key: 'products', label: 'Products', icon: PackageIcon, onClick: onProducts },
+    { label: 'Customers', icon: UserGroupIcon, color: '#3649a8', onClick: onCustomers },
+    { label: 'Sales', icon: Invoice01Icon, color: '#0f6b4f', onClick: onSales },
+    { label: 'Products', icon: PackageIcon, color: '#a9581a', onClick: onProducts },
   ];
 
   return (
-    <div className="grid grid-cols-3 gap-2.5" aria-label="Quick browse sections">
+    <nav className="grid grid-cols-3 gap-3 pb-1" aria-label="Quick browse sections">
       {items.map((item) => (
         <button
-          key={item.key}
+          key={item.label}
           type="button"
           onClick={() => {
             navigator.vibrate?.(6);
             item.onClick?.();
           }}
-          className="flex flex-col items-center justify-center gap-1.5 min-h-[68px] px-2 py-2.5 rounded-2xl bg-b-surface2 border border-s-subtle text-t-primary shadow-widget active:scale-[0.98] transition-transform cursor-pointer"
+          style={{ '--c': item.color }}
+          className="kshort bg-b-surface2 text-t-primary cursor-pointer"
         >
-          <HugeIcon icon={item.icon} size={20} />
-          <span className="text-[13px] font-bold leading-none truncate max-w-full">
-            {item.label}
+          <span className="kshort-icon">
+            <HugeIcon icon={item.icon} size={21} tone="inherit" />
           </span>
+          <span className="text-[13px] font-bold leading-none truncate max-w-full">{item.label}</span>
         </button>
       ))}
-    </div>
+    </nav>
   );
 }

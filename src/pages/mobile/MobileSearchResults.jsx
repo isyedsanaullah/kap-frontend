@@ -2,9 +2,49 @@ import { Add01Icon, MoneyReceive01Icon } from '@hugeicons/core-free-icons';
 import { HugeIcon } from '../../components/icons/HugeIcon';
 
 const fmt = (v) => (Number(v) || 0).toLocaleString();
+const GREEN = 'text-[#0f6b4f] dark:text-[#34d399]';
+const AMBER = 'text-[#a9581a] dark:text-[#fbbf24]';
+const RED = 'text-[#dc2626] dark:text-[#f87171]';
+const ROW = 'kcalm-row kres w-full flex items-center justify-between gap-2.5 bg-b-surface2';
+const delay = (i) => ({ '--i': Math.min(i, 5) });
+
+function Section({ title, count, children }) {
+  if (!count) return null;
+  return (
+    <section className="space-y-2" aria-label={`Matched ${title.toLowerCase()}`}>
+      <h3 className="px-1 text-caption font-bold uppercase tracking-wider text-t-secondary">
+        {title} ({count})
+      </h3>
+      {children}
+    </section>
+  );
+}
+
+function ItemRow({ index, name, detail, status, statusCls, onOpen, onAction, actionLabel, icon, iconCls }) {
+  return (
+    <div className={ROW} style={delay(index)}>
+      <button type="button" onClick={onOpen} className="min-h-11 min-w-0 flex-1 text-left cursor-pointer">
+        <span className="block text-[15px] font-bold text-t-primary truncate">{name}</span>
+        {detail ? <span className="block text-[13px] text-t-secondary truncate">{detail}</span> : null}
+      </button>
+      <span className={`shrink-0 text-[13px] font-bold tabular-nums ${statusCls}`}>{status}</span>
+      <button
+        type="button"
+        onClick={() => {
+          navigator.vibrate?.(6);
+          onAction();
+        }}
+        aria-label={actionLabel}
+        className={`kmini size-11 shrink-0 grid place-items-center bg-b-surface1 cursor-pointer ${iconCls}`}
+      >
+        <HugeIcon icon={icon} size={19} tone="inherit" />
+      </button>
+    </div>
+  );
+}
 
 /**
- * Phone Search Results Cards for Sales (by invoice/customer), Customers, and Products.
+ * Phone Search Results for Sales (by invoice/customer), Customers, and Products.
  */
 export default function MobileSearchResults({
   query,
@@ -22,15 +62,13 @@ export default function MobileSearchResults({
     return (
       <div className="space-y-2.5">
         {[1, 2, 3, 4].map((i) => (
-          <div key={i} className="h-[68px] rounded-2xl bg-b-surface2/75 animate-pulse" />
+          <div key={i} className="h-[60px] rounded-[14px] bg-b-surface2/75 animate-pulse" />
         ))}
       </div>
     );
   }
 
-  const hasResults = sales.length > 0 || customers.length > 0 || products.length > 0;
-
-  if (!hasResults) {
+  if (!sales.length && !customers.length && !products.length) {
     return (
       <p className="py-10 text-center text-[15px] font-semibold text-t-secondary">
         {query.trim() ? `No results for "${query.trim()}".` : 'No items to show yet.'}
@@ -40,148 +78,78 @@ export default function MobileSearchResults({
 
   return (
     <div className="space-y-5">
-      {sales.length > 0 ? (
-        <section className="space-y-2" aria-label="Matched sales">
-          <h3 className="px-1 text-caption font-bold uppercase tracking-wider text-t-secondary">
-            Sales ({sales.length})
-          </h3>
-          {sales.map((s) => {
-            const inv = s.invoiceNumber || `INV-${String(s._id || '').slice(-6).toUpperCase()}`;
-            const total = Number(s.totalAmount) || 0;
-            const paid = Number(s.paidAmount) || 0;
-            const due = Math.max(0, total - paid);
-            return (
-              <button
-                key={s._id}
-                type="button"
-                onClick={() => onOpenSale?.(s)}
-                className="w-full flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-b-surface2 border border-s-subtle text-left shadow-widget active:scale-[0.99] transition-transform cursor-pointer"
-              >
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[15px] font-extrabold text-t-primary truncate">
-                    {inv}
-                  </span>
-                  <span className="block text-[13px] text-t-secondary truncate mt-0.5">
-                    {s.customer?.name || 'Walk-in'}
-                  </span>
+      <Section title="Sales" count={sales.length}>
+        {sales.map((s, i) => {
+          const total = Number(s.totalAmount) || 0;
+          const due = Math.max(0, total - (Number(s.paidAmount) || 0));
+          return (
+            <button
+              key={s._id}
+              type="button"
+              onClick={() => onOpenSale?.(s)}
+              style={delay(i)}
+              className={`${ROW} text-left cursor-pointer`}
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block text-[15px] font-extrabold text-t-primary truncate">
+                  {s.invoiceNumber || `INV-${String(s._id || '').slice(-6).toUpperCase()}`}
                 </span>
-                <span className="shrink-0 text-right tabular-nums">
-                  <span className="block text-[14px] font-extrabold text-t-primary">
-                    PKR {fmt(total)}
-                  </span>
-                  <span
-                    className={`block text-[12px] font-bold ${
-                      due > 0 ? 'text-[#a9581a] dark:text-[#fbbf24]' : 'text-[#0f6b4f] dark:text-[#34d399]'
-                    }`}
-                  >
-                    {due > 0 ? `Due ${fmt(due)}` : 'Paid'}
-                  </span>
+                <span className="block text-[13px] text-t-secondary truncate">
+                  {s.customer?.name || 'Walk-in'}
                 </span>
-              </button>
-            );
-          })}
-        </section>
-      ) : null}
+              </span>
+              <span className="shrink-0 text-right tabular-nums">
+                <span className="block text-[14px] font-extrabold text-t-primary">PKR {fmt(total)}</span>
+                <span className={`block text-[12px] font-bold ${due > 0 ? AMBER : GREEN}`}>
+                  {due > 0 ? `Due ${fmt(due)}` : 'Paid'}
+                </span>
+              </span>
+            </button>
+          );
+        })}
+      </Section>
 
-      {customers.length > 0 ? (
-        <section className="space-y-2" aria-label="Matched customers">
-          <h3 className="px-1 text-caption font-bold uppercase tracking-wider text-t-secondary">
-            Customers ({customers.length})
-          </h3>
-          {customers.map((c) => {
-            const due = Number(c.dueRemainings) || 0;
-            const secondary = c.companyName || c.phone || '';
-            return (
-              <div
-                key={c._id}
-                className="flex items-center justify-between gap-2.5 p-3 rounded-2xl bg-b-surface2 border border-s-subtle shadow-widget"
-              >
-                <button
-                  type="button"
-                  onClick={() => onOpenCustomer?.(c)}
-                  className="min-w-0 flex-1 text-left cursor-pointer"
-                >
-                  <span className="block text-[15px] font-bold text-t-primary truncate">
-                    {c.name}
-                  </span>
-                  {secondary ? (
-                    <span className="block text-[13px] text-t-secondary truncate mt-0.5">
-                      {secondary}
-                    </span>
-                  ) : null}
-                </button>
-                <span className="shrink-0 text-right tabular-nums mr-1">
-                  {due > 0 ? (
-                    <span className="text-[13px] font-extrabold text-[#a9581a] dark:text-[#fbbf24]">
-                      PKR {fmt(due)}
-                    </span>
-                  ) : (
-                    <span className="text-[12px] font-semibold text-t-secondary">Clear</span>
-                  )}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => onReceivePayment?.(c)}
-                  aria-label={`Receive payment from ${c.name}`}
-                  className="w-10 h-10 shrink-0 grid place-items-center rounded-xl bg-b-surface1 border border-s-stroke2 text-[#0f6b4f] dark:text-[#34d399] active:scale-95 cursor-pointer"
-                >
-                  <HugeIcon icon={MoneyReceive01Icon} size={18} tone="inherit" />
-                </button>
-              </div>
-            );
-          })}
-        </section>
-      ) : null}
+      <Section title="Customers" count={customers.length}>
+        {customers.map((c, i) => {
+          const due = Number(c.dueRemainings) || 0;
+          return (
+            <ItemRow
+              key={c._id}
+              index={i}
+              name={c.name}
+              detail={c.companyName || c.phone}
+              status={due > 0 ? `PKR ${fmt(due)}` : 'Clear'}
+              statusCls={due > 0 ? AMBER : 'text-t-secondary'}
+              onOpen={() => onOpenCustomer?.(c)}
+              onAction={() => onReceivePayment?.(c)}
+              actionLabel={`Receive payment from ${c.name}`}
+              icon={MoneyReceive01Icon}
+              iconCls={GREEN}
+            />
+          );
+        })}
+      </Section>
 
-      {products.length > 0 ? (
-        <section className="space-y-2" aria-label="Matched products">
-          <h3 className="px-1 text-caption font-bold uppercase tracking-wider text-t-secondary">
-            Products ({products.length})
-          </h3>
-          {products.map((p) => {
-            const stock = Number(p.stock) || 0;
-            const secondary = [p.category, p.dimensions].filter(Boolean).join(' · ');
-            return (
-              <div
-                key={p._id}
-                className="flex items-center justify-between gap-2.5 p-3 rounded-2xl bg-b-surface2 border border-s-subtle shadow-widget"
-              >
-                <button
-                  type="button"
-                  onClick={() => onOpenProduct?.(p)}
-                  className="min-w-0 flex-1 text-left cursor-pointer"
-                >
-                  <span className="block text-[15px] font-bold text-t-primary truncate">
-                    {p.name}
-                  </span>
-                  <span className="block text-[13px] text-t-secondary truncate mt-0.5">
-                    {secondary ? `${secondary} · ` : ''}PKR {fmt(p.buyPrice)}
-                  </span>
-                </button>
-                <span
-                  className={`shrink-0 text-[13px] font-bold tabular-nums mr-1 ${
-                    stock <= 0
-                      ? 'text-[#dc2626] dark:text-[#f87171]'
-                      : stock < 5
-                        ? 'text-[#a9581a] dark:text-[#fbbf24]'
-                        : 'text-[#0f6b4f] dark:text-[#34d399]'
-                  }`}
-                >
-                  {stock <= 0 ? 'Out' : `${fmt(stock)} qty`}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => onAddStock?.(p)}
-                  aria-label={`Add stock to ${p.name}`}
-                  className="w-10 h-10 shrink-0 grid place-items-center rounded-xl bg-b-surface1 border border-s-stroke2 text-[#3649a8] dark:text-[#93c5fd] active:scale-95 cursor-pointer"
-                >
-                  <HugeIcon icon={Add01Icon} size={18} tone="inherit" />
-                </button>
-              </div>
-            );
-          })}
-        </section>
-      ) : null}
+      <Section title="Products" count={products.length}>
+        {products.map((p, i) => {
+          const stock = Number(p.stock) || 0;
+          return (
+            <ItemRow
+              key={p._id}
+              index={i}
+              name={p.name}
+              detail={[p.category, p.dimensions, `PKR ${fmt(p.buyPrice)}`].filter(Boolean).join(' · ')}
+              status={stock <= 0 ? 'Out' : `${fmt(stock)} qty`}
+              statusCls={stock <= 0 ? RED : stock < 5 ? AMBER : GREEN}
+              onOpen={() => onOpenProduct?.(p)}
+              onAction={() => onAddStock?.(p)}
+              actionLabel={`Add stock to ${p.name}`}
+              icon={Add01Icon}
+              iconCls="text-[#3649a8] dark:text-[#93c5fd]"
+            />
+          );
+        })}
+      </Section>
     </div>
   );
 }
