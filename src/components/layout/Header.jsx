@@ -29,6 +29,8 @@ export default function Header({
   pageTitle = 'Dashboard',
   isDashboard = false,
   isMobile = false,
+  hideMobileBack = false,
+  isMobileProfile = false,
   homePath = '/dashboard',
   user,
   avatarUrl = '',
@@ -150,7 +152,7 @@ export default function Header({
             </button>
           )}
 
-          {!isDashboard && (headerConfig?.backTo || isMobile) && (
+          {!isDashboard && !hideMobileBack && (headerConfig?.backTo || isMobile) && (
             <button
               type="button"
               onClick={handleBack}
@@ -214,14 +216,51 @@ export default function Header({
           </div>
         ) : (
           <div className="flex items-center gap-2 max-md:gap-1.5 shrink-0">
-            {(isMobile || !isOnline || isSyncing || pendingCount > 0) && (
-              <SyncStatusPill
-                isOnline={isOnline}
-                isSyncing={isSyncing}
-                lastSyncedAt={lastSyncedAt}
-                pendingCount={pendingCount}
-                isMobile={isMobile}
-              />
+            {isMobileProfile ? (
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.vibrate?.(6);
+                  onNavigate?.('/settings');
+                }}
+                aria-label="Settings and devices"
+                title="Settings & Devices"
+                className="kprof-gear-btn size-11 grid place-items-center bg-b-surface2 text-t-primary cursor-pointer"
+              >
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+                  <rect
+                    x="3"
+                    y="4"
+                    width="11"
+                    height="16"
+                    rx="2.5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                  />
+                  <path d="M7.5 17h2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+                  <g className="kprof-gear-spin-sm">
+                    <circle cx="17" cy="10" r="2.1" fill="none" stroke="currentColor" strokeWidth="1.9" />
+                    <path
+                      d="M17 5.8v1.1M17 13.1v1.1M12.8 10h1.1M20.1 10h1.1M14 7l.8.8M19.2 12.2l.8.8M20 7l-.8.8M14.8 12.2 14 13"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                    />
+                  </g>
+                </svg>
+              </button>
+            ) : (
+              (isMobile || !isOnline || isSyncing || pendingCount > 0) && (
+                <SyncStatusPill
+                  isOnline={isOnline}
+                  isSyncing={isSyncing}
+                  lastSyncedAt={lastSyncedAt}
+                  pendingCount={pendingCount}
+                  isMobile={isMobile}
+                />
+              )
             )}
 
             {headerConfig?.hasRefresh && (

@@ -32,6 +32,14 @@ const MobileAddCustomerSheet = lazy(() => import('../mobile/MobileAddCustomerShe
 const MobileAddProductModal = lazy(() => import('../../pages/mobile/MobileAddProductModal'));
 const MobileExportModal = lazy(() => import('../../pages/mobile/MobileExportModal'));
 
+const MAIN_MOBILE_PATHS = new Set([
+  '/dashboard',
+  '/search',
+  '/sales/new',
+  '/notifications',
+  '/profile',
+]);
+
 /**
  * AppShell — Core 2.0 Application Shell for KAP
  * - Desktop / Tablet (>= 768px): Full collapsible Sidebar, Header, Dashboard & all routes unchanged
@@ -69,6 +77,8 @@ export default function AppShell() {
   const homePath = isAdmin ? '/dashboard' : '/products';
   const effectiveHomePath = isMobile ? '/dashboard' : homePath;
   const isDashboard = location.pathname === '/dashboard';
+  const hideMobileBack = isMobile && MAIN_MOBILE_PATHS.has(location.pathname);
+  const isMobileProfile = isMobile && location.pathname === '/profile';
   const pageTitle = getPageTitle(location.pathname);
 
   useEffect(() => {
@@ -211,6 +221,14 @@ export default function AppShell() {
 
   const handleToggleProfile = useCallback(
     (anchor = 'top') => {
+      if (isMobile) {
+        setNotifOpen(false);
+        setProfileOpen(false);
+        setMoreOpen(false);
+        setActiveSheet({ type: null, payload: null });
+        navigate('/profile');
+        return;
+      }
       setProfileAnchor(anchor);
       setProfileOpen((prev) => {
         const next = !prev;
@@ -222,7 +240,7 @@ export default function AppShell() {
         return next;
       });
     },
-    [setMoreOpen]
+    [isMobile, navigate, setMoreOpen]
   );
 
   const handleMarkRead = async (id) => {
@@ -330,6 +348,8 @@ export default function AppShell() {
             pageTitle={pageTitle}
             isDashboard={isDashboard}
             isMobile={isMobile}
+            hideMobileBack={hideMobileBack}
+            isMobileProfile={isMobileProfile}
             homePath={effectiveHomePath}
             user={user}
             avatarUrl={avatarUrl}
@@ -359,7 +379,7 @@ export default function AppShell() {
             activePath={location.pathname}
             searchOpen={location.pathname === '/search'}
             notifOpen={location.pathname === '/notifications'}
-            profileOpen={profileOpen}
+            profileOpen={location.pathname === '/profile'}
             unreadCount={unreadCount}
             pendingCount={pendingCount}
             avatarUrl={avatarUrl}
@@ -399,18 +419,20 @@ export default function AppShell() {
             />
           )}
 
-          <ProfileMenu
-            open={profileOpen}
-            onClose={() => setProfileOpen(false)}
-            user={user}
-            avatarUrl={avatarUrl}
-            isAdmin={isAdmin}
-            anchor={profileAnchor}
-            pendingCount={pendingCount}
-            showDraftsLink={isMobile || pendingCount > 0}
-            onNavigate={navigate}
-            onSignOut={handleSignOut}
-          />
+          {!isMobile && (
+            <ProfileMenu
+              open={profileOpen}
+              onClose={() => setProfileOpen(false)}
+              user={user}
+              avatarUrl={avatarUrl}
+              isAdmin={isAdmin}
+              anchor={profileAnchor}
+              pendingCount={pendingCount}
+              showDraftsLink={isMobile || pendingCount > 0}
+              onNavigate={navigate}
+              onSignOut={handleSignOut}
+            />
+          )}
 
           <Suspense fallback={null}>
             {activeSheet.type === 'receive' && (

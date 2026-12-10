@@ -140,16 +140,11 @@ export default function MobileBottomBar({
         label="Profile"
         active={profileOpen}
         onClick={tap(onToggleProfile)}
-        aria-label="Open user profile menu"
-        aria-expanded={profileOpen}
+        aria-label="Open profile"
+        aria-current={profileOpen ? 'page' : undefined}
       >
-        <span
-          className={`kbar-avatar relative flex items-center justify-center size-8 rounded-full p-0.5 ${
-            profileOpen ? 'ring-2 ring-[var(--accent,var(--primary-01))]' : ''
-          }`}
-          style={{ background: 'var(--accent, var(--primary-01))' }}
-        >
-          <span className="flex size-full items-center justify-center overflow-hidden rounded-full bg-b-surface2 border border-b-surface2">
+        <span className="kbar-key">
+          <span className="size-6 rounded-full overflow-hidden flex items-center justify-center bg-b-surface1 border border-s-stroke2/60">
             {showAvatarImg ? (
               <img
                 src={avatarUrl}
@@ -158,16 +153,13 @@ export default function MobileBottomBar({
                 onError={() => setFailedAvatarUrl(avatarUrl)}
               />
             ) : (
-              <span
-                className="flex size-full items-center justify-center text-[11px] font-bold"
-                style={{ background: 'var(--accent-soft)', color: 'var(--accent-text)' }}
-              >
+              <span className="text-[10px] font-bold text-t-primary leading-none">
                 {initials}
               </span>
             )}
           </span>
           {pendingCount > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full bg-[#F97316] ring-2 ring-b-surface2" />
+            <span className="absolute top-0.5 right-1.5 size-2 rounded-full bg-[#F97316] ring-2 ring-b-surface2" />
           )}
         </span>
       </Tab>

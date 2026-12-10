@@ -1437,3 +1437,162 @@ html[data-theme="dark"] [data-app]:not([data-theme="light"]) {
 @media (prefers-reduced-motion: reduce) {
   .ksale-plus, .ksale-line { animation: none; }
 }
+
+
+/* Phone profile page */
+.kprof-signout {
+  border-radius: 18px;
+  background: linear-gradient(145deg, #ef4444, #dc2626 60%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 5px 0 #7f1d1d, 0 14px 18px -10px rgb(0 0 0 / 0.45);
+  transition: transform 0.12s ease-out, box-shadow 0.12s ease-out;
+  animation: kprof-in 0.28s ease-out backwards;
+}
+.kprof-signout:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 #7f1d1d;
+}
+.kprof-logout-arrow {
+  animation: kprof-nudge 1.8s ease-in-out infinite;
+}
+
+.kprof-hero {
+  border: 1px solid rgb(255 255 255 / 0.35);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 6px 0 rgb(100 116 139 / 0.35), 0 18px 24px -12px rgb(0 0 0 / 0.4);
+  animation: kprof-in 0.32s cubic-bezier(0.2, 1.15, 0.4, 1) backwards;
+}
+.kprof-avatar-ring {
+  border: 3px solid rgb(255 255 255 / 0.55);
+  box-shadow: 0 6px 0 rgb(100 116 139 / 0.3), 0 14px 20px -8px rgb(0 0 0 / 0.35);
+}
+.kprof-gear-btn {
+  border-radius: 14px;
+  border: 1px solid rgb(100 116 139 / 0.25);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 4px 0 rgb(100 116 139 / 0.38), 0 10px 14px -6px rgb(0 0 0 / 0.35);
+  transition: transform 0.12s ease-out, box-shadow 0.12s ease-out;
+}
+.kprof-gear-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 rgb(100 116 139 / 0.38);
+}
+.kprof-gear-spin {
+  animation: kprof-spin 9s linear infinite;
+}
+.kprof-gear-spin-sm {
+  transform-origin: 17px 10px;
+  animation: kprof-spin 9s linear infinite;
+}
+
+.kprof-device {
+  border: 1px solid rgb(255 255 255 / 0.35);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 5px 0 rgb(100 116 139 / 0.35), 0 14px 18px -10px rgb(0 0 0 / 0.35);
+  animation: kprof-in 0.34s cubic-bezier(0.2, 1.15, 0.4, 1) backwards;
+}
+.kprof-device-icon {
+  background: linear-gradient(145deg, #16a34a, #0f6b4f 70%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 3px 0 #063326;
+}
+.kprof-device-tile {
+  border: 1px solid rgb(100 116 139 / 0.18);
+  box-shadow: inset 0 2px 4px rgb(0 0 0 / 0.08);
+}
+.kprof-live-dot {
+  animation: kprof-pulse 1.8s ease-in-out infinite;
+}
+
+.kprof-theme {
+  border: 1px solid rgb(255 255 255 / 0.35);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28), 0 5px 0 rgb(100 116 139 / 0.35), 0 14px 18px -10px rgb(0 0 0 / 0.35);
+  animation: kprof-in 0.36s cubic-bezier(0.2, 1.15, 0.4, 1) backwards;
+}
+.kprof-theme-icon {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 3px 0 rgb(0 0 0 / 0.28);
+}
+.kprof-seg {
+  border-radius: 15px;
+  box-shadow: inset 0 2px 5px rgb(0 0 0 / 0.14);
+}
+.kprof-seg-on {
+  background: #3649a8;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 3px 0 #172258;
+}
+
+.kprof-drafts {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 20px;
+  border-radius: 24px;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--c) 78%, #fff), var(--c) 56%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.45),
+    0 7px 0 color-mix(in srgb, var(--c) 55%, #000),
+    0 20px 26px -12px rgb(0 0 0 / 0.48);
+  animation: kprof-in 0.42s cubic-bezier(0.2, 1.15, 0.4, 1) backwards;
+  transition: transform 0.12s ease-out, box-shadow 0.12s ease-out;
+}
+.kprof-drafts::before,
+.kprof-drafts::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  background: rgb(255 255 255 / 0.1);
+}
+.kprof-drafts::before {
+  width: 150px;
+  height: 150px;
+  right: -36px;
+  top: -54px;
+}
+.kprof-drafts::after {
+  width: 110px;
+  height: 110px;
+  left: -28px;
+  bottom: -44px;
+}
+.kprof-drafts:active {
+  transform: translateY(6px);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--c) 55%, #000);
+}
+.kprof-drafts svg {
+  filter: drop-shadow(-4px 8px 6px rgb(0 0 0 / 0.3));
+}
+.kprof-drafts-arrow {
+  animation: kprof-float 1.6s ease-in-out infinite;
+}
+
+@keyframes kprof-in { from { opacity: 0; transform: translateY(12px); } }
+@keyframes kprof-spin { to { transform: rotate(360deg); } }
+@keyframes kprof-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.8); }
+}
+@keyframes kprof-nudge {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(2.5px); }
+}
+@keyframes kprof-float {
+  0%, 100% { transform: translateY(1px); }
+  50% { transform: translateY(-2.5px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kprof-signout,
+  .kprof-hero,
+  .kprof-theme,
+  .kprof-drafts,
+  .kprof-gear-spin,
+  .kprof-gear-spin-sm,
+  .kprof-live-dot,
+  .kprof-logout-arrow,
+  .kprof-drafts-arrow {
+    animation: none !important;
+  }
+  .kprof-signout,
+  .kprof-gear-btn,
+  .kprof-drafts {
+    transition: none !important;
+  }
+}
