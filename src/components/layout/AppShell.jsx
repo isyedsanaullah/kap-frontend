@@ -183,6 +183,14 @@ export default function AppShell() {
   );
 
   const handleToggleNotifs = useCallback(() => {
+    if (isMobile) {
+      setNotifOpen(false);
+      setProfileOpen(false);
+      setMoreOpen(false);
+      setActiveSheet({ type: null, payload: null });
+      navigate('/notifications');
+      return;
+    }
     setNotifOpen((prev) => {
       const next = !prev;
       if (next) {
@@ -194,7 +202,12 @@ export default function AppShell() {
       }
       return next;
     });
-  }, [fetchNotifications, fetchUnread, setMoreOpen]);
+  }, [isMobile, navigate, fetchNotifications, fetchUnread, setMoreOpen]);
+
+  useEffect(() => {
+    window.addEventListener('kap-notifs-changed', fetchUnread);
+    return () => window.removeEventListener('kap-notifs-changed', fetchUnread);
+  }, [fetchUnread]);
 
   const handleToggleProfile = useCallback(
     (anchor = 'top') => {
@@ -345,7 +358,7 @@ export default function AppShell() {
             homeTab={homeTab}
             activePath={location.pathname}
             searchOpen={location.pathname === '/search'}
-            notifOpen={notifOpen}
+            notifOpen={location.pathname === '/notifications'}
             profileOpen={profileOpen}
             unreadCount={unreadCount}
             pendingCount={pendingCount}
@@ -370,19 +383,21 @@ export default function AppShell() {
             />
           )}
 
-          <NotificationsDrawer
-            open={notifOpen}
-            onClose={() => setNotifOpen(false)}
-            items={notifications}
-            loading={loadingNotif}
-            hideViewAll={isMobile}
-            onMarkRead={handleMarkRead}
-            onMarkAllRead={handleMarkAllRead}
-            onViewAll={() => {
-              setNotifOpen(false);
-              navigate('/notifications');
-            }}
-          />
+          {!isMobile && (
+            <NotificationsDrawer
+              open={notifOpen}
+              onClose={() => setNotifOpen(false)}
+              items={notifications}
+              loading={loadingNotif}
+              hideViewAll={isMobile}
+              onMarkRead={handleMarkRead}
+              onMarkAllRead={handleMarkAllRead}
+              onViewAll={() => {
+                setNotifOpen(false);
+                navigate('/notifications');
+              }}
+            />
+          )}
 
           <ProfileMenu
             open={profileOpen}

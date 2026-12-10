@@ -1398,3 +1398,27 @@ html[data-theme="dark"] [data-app]:not([data-theme="light"]) {
   .kres { animation: none; }
   .kshort, .kmini, .kpage-knob { transition: none; }
 }
+
+/* Phone notifications */
+.knb-pill { min-height: 44px; padding: 0 14px; }
+.knc {
+  padding: 12px;
+  border-radius: 16px;
+  border: 1px solid rgb(100 116 139 / 0.22);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--c) 60%, transparent), 0 12px 16px -10px rgb(0 0 0 / 0.4);
+  animation: knc-in 0.25s ease-out backwards;
+}
+.knc-login { border: 2px solid var(--c); }
+.knc-sale { border-radius: 16px 16px 6px 6px; border-bottom: 2px dashed var(--c); }
+.knc-stock { border-radius: 8px; border-top: 5px solid var(--c); }
+.knc-people { border-radius: 28px 16px 16px 28px; border-left: 5px solid var(--c); }
+.knc.is-unread { box-shadow: 0 4px 0 var(--c), 0 0 18px -4px var(--c); }
+.knc-badge { display: grid; place-items: center; width: 42px; height: 42px; flex-shrink: 0; border-radius: 13px; color: #fff; background: var(--c); }
+.knc-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.kni-draw { stroke-dasharray: 1; animation: kni-draw 0.35s ease-out backwards; }
+@keyframes knc-in { from { opacity: 0; transform: translateY(10px); } }
+@keyframes kni-draw { from { stroke-dashoffset: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .knc, .kni-draw, .kai-spin { animation: none; }
+}

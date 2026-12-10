@@ -7,6 +7,7 @@ import { Card } from '../ui/Card';
 const Dashboard = lazy(() => import('../../pages/Dashboard'));
 const MobileHome = lazy(() => import('../../pages/mobile/MobileHome'));
 const MobileSearchPage = lazy(() => import('../../pages/mobile/MobileSearchPage'));
+const MobileNotificationsPage = lazy(() => import('../../pages/mobile/MobileNotificationsPage'));
 const Products = lazy(() => import('../../pages/products/Products'));
 const ProductNew = lazy(() => import('../../pages/products/ProductNew'));
 const ProductDetail = lazy(() => import('../../pages/products/ProductDetail'));
@@ -81,7 +82,7 @@ export default function AppRoutes({ homePath = '/dashboard', isMobile = false })
         <Route path="/due-reminders" element={<DueReminders />} />
         <Route path="/export-reports" element={<ExportReports />} />
         <Route path="/profile" element={<Profile />} />
-        <Route path="/notifications" element={<Notifications />} />
+        <Route path="/notifications" element={isMobile ? <MobileNotificationsPage /> : <Notifications />} />
         <Route path="/stock" element={<Stock />} />
         <Route path="/drafts" element={<Drafts />} />
         <Route path="/settings" element={<Setting />} />
