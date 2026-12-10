@@ -8,6 +8,7 @@ const Dashboard = lazy(() => import('../../pages/Dashboard'));
 const MobileHome = lazy(() => import('../../pages/mobile/MobileHome'));
 const MobileSearchPage = lazy(() => import('../../pages/mobile/MobileSearchPage'));
 const MobileNotificationsPage = lazy(() => import('../../pages/mobile/MobileNotificationsPage'));
+const MobileCreateSalePage = lazy(() => import('../../pages/mobile/MobileCreateSalePage'));
 const Products = lazy(() => import('../../pages/products/Products'));
 const ProductNew = lazy(() => import('../../pages/products/ProductNew'));
 const ProductDetail = lazy(() => import('../../pages/products/ProductDetail'));
@@ -66,7 +67,7 @@ export default function AppRoutes({ homePath = '/dashboard', isMobile = false })
 
         {/* Sales */}
         <Route path="/sales" element={<Sales />} />
-        <Route path="/sales/new" element={<SaleEdit />} />
+        <Route path="/sales/new" element={isMobile ? <MobileCreateSalePage /> : <SaleEdit />} />
         <Route path="/sales/:id" element={<SaleDetail />} />
         <Route path="/sales/:id/edit" element={<SaleEdit />} />
 
