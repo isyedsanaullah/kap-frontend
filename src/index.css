@@ -1422,3 +1422,18 @@ html[data-theme="dark"] [data-app]:not([data-theme="light"]) {
 @media (prefers-reduced-motion: reduce) {
   .knc, .kni-draw, .kai-spin { animation: none; }
 }
+
+/* Phone create sale */
+.kf-field.kf-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ksale-add { min-height: 60px; background: #3649a8; color: #fff; box-shadow: 0 5px 0 #172258, 0 14px 18px -10px rgb(0 0 0 / 0.4); }
+.ksale-add:active:not(:disabled) { box-shadow: 0 1px 0 #172258; }
+.ksale-plus { animation: ksale-turn 0.35s ease-out backwards; }
+.ksale-line { animation: ksale-in 0.22s ease-out backwards; }
+.ksale-dock { position: sticky; bottom: calc(var(--ksale-gap, 96px) + env(safe-area-inset-bottom, 0px)); z-index: 30; }
+.ksale-dock.is-pad { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; }
+@keyframes ksale-turn { from { transform: rotate(-90deg) scale(0.6); } }
+@keyframes ksale-in { from { opacity: 0; transform: translateY(8px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ksale-plus, .ksale-line { animation: none; }
+}

@@ -1,12 +1,10 @@
 import { ConfirmIcon, IconActionButton, SaveDraftIcon } from './ActionIcons';
 import { formatDisplayNumber } from './numberPadUtils';
 
-const METHODS = ['Cash', 'Online'];
 const fmt = (v) => (Number(v) || 0).toLocaleString();
 
 /**
- * Payment controls + Grand Total + Animated Tick submit button for Phone Create Sale.
- * No Order Summary box is shown on phone.
+ * Method, paid amount, and the docked Grand Total + Tick bar. No Order Summary on phone.
  */
 export default function MobileSalePaymentBar({
   paymentMethod = 'Cash',
@@ -19,43 +17,29 @@ export default function MobileSalePaymentBar({
   submitting = false,
   isOnline = true,
   onSubmit,
+  pad = null,
 }) {
   return (
-    <div className="space-y-4">
-      <div>
-        <span className="block px-1 mb-2 text-caption font-semibold text-t-secondary">
-          Method
-        </span>
-        <div className="grid grid-cols-2 gap-3">
-          {METHODS.map((m) => {
-            const active = paymentMethod === m;
-            return (
-              <button
-                key={m}
-                type="button"
-                aria-pressed={active}
-                onClick={() => {
-                  navigator.vibrate?.(6);
-                  onChangeMethod?.(m);
-                }}
-                className={`kf-key ${active ? 'kf-on' : 'bg-b-surface2 text-t-primary'} cursor-pointer`}
-              >
-                {m}
-              </button>
-            );
-          })}
-        </div>
+    <>
+      <div className="grid grid-cols-2 gap-3" role="group" aria-label="Payment method">
+        {['Cash', 'Online'].map((m) => (
+          <button
+            key={m}
+            type="button"
+            aria-pressed={paymentMethod === m}
+            onClick={() => {
+              navigator.vibrate?.(6);
+              onChangeMethod?.(m);
+            }}
+            className={`kf-key ${paymentMethod === m ? 'kf-on' : 'bg-b-surface2 text-t-primary'}`}
+          >
+            {m}
+          </button>
+        ))}
       </div>
 
-      <div
-        ref={paidFieldRef}
-        data-numpad-field="true"
-        onClick={onOpenPaidPad}
-        className={`kf-field bg-b-surface2 cursor-pointer ${paidPadOpen ? 'kf-active' : ''}`}
-      >
-        <label htmlFor="cs-paid-input" className="block text-caption text-t-secondary">
-          Paid amount (PKR)
-        </label>
+      <div ref={paidFieldRef} data-numpad-field="true" onClick={onOpenPaidPad} className={`kf-field bg-b-surface2 ${paidPadOpen ? 'kf-active' : ''}`}>
+        <label htmlFor="cs-paid-input" className="block text-caption text-t-secondary">Paid amount (PKR)</label>
         <input
           id="cs-paid-input"
           type="text"
@@ -63,30 +47,27 @@ export default function MobileSalePaymentBar({
           readOnly
           value={formatDisplayNumber(paidAmount || '0')}
           onFocus={onOpenPaidPad}
-          className="mt-1 w-full bg-transparent text-[22px] font-extrabold tabular-nums text-t-primary outline-none cursor-pointer"
+          className="mt-1 w-full bg-transparent text-[24px] font-extrabold tabular-nums text-t-primary outline-none"
         />
       </div>
 
-      <div
-        data-sale-submit="true"
-        className="kf-field bg-b-surface2 flex items-center justify-between gap-3"
-      >
-        <div className="min-w-0">
-          <span className="block text-caption text-t-secondary">Grand Total</span>
-          <span className="block text-[22px] font-extrabold tabular-nums text-t-primary truncate">
-            PKR {fmt(totalAmount)}
-          </span>
+      <div data-sale-submit="true" className={`ksale-dock ${paidPadOpen ? 'is-pad' : ''}`}>
+        <div className="kf-field kf-row bg-b-surface2">
+          <div className="min-w-0">
+            <span className="block text-caption text-t-secondary">Grand Total</span>
+            <span className="block text-[24px] font-extrabold tabular-nums text-t-primary truncate">PKR {fmt(totalAmount)}</span>
+          </div>
+          <IconActionButton
+            label={isOnline ? 'Create sale' : 'Save draft'}
+            variant={isOnline ? 'primary' : 'draft'}
+            icon={isOnline ? <ConfirmIcon /> : <SaveDraftIcon />}
+            loading={submitting}
+            onClick={onSubmit}
+            className="!min-w-[84px]"
+          />
         </div>
-
-        <IconActionButton
-          label={isOnline ? 'Create sale' : 'Save draft'}
-          variant={isOnline ? 'primary' : 'draft'}
-          icon={isOnline ? <ConfirmIcon /> : <SaveDraftIcon />}
-          loading={submitting}
-          onClick={onSubmit}
-          className="!min-w-[84px]"
-        />
+        {pad}
       </div>
-    </div>
+    </>
   );
 }

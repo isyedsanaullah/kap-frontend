@@ -180,21 +180,17 @@ export default function MobileSaleAddItemSheet({
       </div>
 
       {mode === 'catalog' && !picked ? (
-        <div className="kf-field bg-b-surface2 flex items-center gap-2">
+        <div className="kf-field ksearch bg-b-surface2">
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search part, category or dimension"
-            className="w-full bg-transparent text-[15px] font-bold text-t-primary placeholder:text-t-tertiary outline-none"
+            placeholder="Search product"
+            aria-label="Search product, category or dimension"
+            className="h-11 w-full min-w-0 bg-transparent text-[16px] font-bold text-t-primary placeholder:text-t-tertiary outline-none"
           />
           {search ? (
-            <button
-              type="button"
-              onClick={() => setSearch('')}
-              aria-label="Clear product search"
-              className="w-9 h-9 shrink-0 grid place-items-center text-t-secondary"
-            >
+            <button type="button" onClick={() => setSearch('')} aria-label="Clear product search" className="size-11 shrink-0 grid place-items-center text-t-secondary">
               ×
             </button>
           ) : null}

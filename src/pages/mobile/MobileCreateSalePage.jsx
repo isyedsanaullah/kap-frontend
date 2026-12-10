@@ -202,7 +202,7 @@ export default function MobileCreateSalePage() {
   };
 
   return (
-    <div className={`space-y-4 ${paidPadOpen ? 'pb-64' : 'pb-6'}`}>
+    <div className={`space-y-4 ${paidPadOpen ? 'pb-80' : 'pb-6'}`}>
       <MobileSaleCustomerField
         customers={customers}
         loading={loading}
@@ -258,6 +258,17 @@ export default function MobileCreateSalePage() {
         submitting={submitting}
         isOnline={isOnline}
         onSubmit={handleSubmit}
+        pad={
+          paidPadOpen ? (
+            <NumberPad
+              open
+              value={paidAmount}
+              decimals={2}
+              onChange={(nextRaw) => setPaidAmount(nextRaw === '' ? '0' : nextRaw)}
+              onDone={() => setPaidPadOpen(false)}
+            />
+          ) : null
+        }
       />
 
       <MobileCreateSaleAddItemSheet
@@ -274,18 +285,6 @@ export default function MobileCreateSalePage() {
         }}
         onClose={() => setAddOpen(false)}
       />
-
-      {paidPadOpen ? (
-        <div className="fixed bottom-0 left-0 right-0 z-50">
-          <NumberPad
-            open
-            value={paidAmount}
-            decimals={2}
-            onChange={(nextRaw) => setPaidAmount(nextRaw === '' ? '0' : nextRaw)}
-            onDone={() => setPaidPadOpen(false)}
-          />
-        </div>
-      ) : null}
     </div>
   );
 }

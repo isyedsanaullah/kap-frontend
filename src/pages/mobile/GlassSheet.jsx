@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { getAppPortalRoot } from '../../providers/themeContext';
 import { useVisibleViewport } from './useVisibleViewport';
@@ -15,8 +15,11 @@ export default function GlassSheet({
   children,
 }) {
   const closeRef = useRef(null);
+  const sheetId = useId();
   const onCloseRef = useRef(onClose);
   const closedByPopRef = useRef(false);
+  const pushedHistoryRef = useRef(false);
+  const backTimerRef = useRef(null);
   const ignoreScrollUntilRef = useRef(0);
   const touchStartYRef = useRef(null);
   const viewportBox = useVisibleViewport();
@@ -50,20 +53,38 @@ export default function GlassSheet({
 
   useEffect(() => {
     if (!manageHistory) return undefined;
-    closedByPopRef.current = false;
-    window.history.pushState({ kapGlassSheet: true }, '');
+    if (backTimerRef.current) {
+      window.clearTimeout(backTimerRef.current);
+      backTimerRef.current = null;
+    }
+    if (!pushedHistoryRef.current) {
+      closedByPopRef.current = false;
+      pushedHistoryRef.current = true;
+      window.history.pushState({ ...(window.history.state || {}), kapGlassSheet: sheetId }, '');
+    }
     const handlePop = () => {
-      closedByPopRef.current = true;
-      onCloseRef.current?.();
+      if (window.history.state?.kapGlassSheet !== sheetId) {
+        closedByPopRef.current = true;
+        pushedHistoryRef.current = false;
+        onCloseRef.current?.();
+      }
     };
     window.addEventListener('popstate', handlePop);
     return () => {
       window.removeEventListener('popstate', handlePop);
-      if (!closedByPopRef.current && window.history.state?.kapGlassSheet) {
-        window.history.back();
-      }
+      backTimerRef.current = window.setTimeout(() => {
+        backTimerRef.current = null;
+        if (
+          !closedByPopRef.current &&
+          pushedHistoryRef.current &&
+          window.history.state?.kapGlassSheet === sheetId
+        ) {
+          pushedHistoryRef.current = false;
+          window.history.back();
+        }
+      }, 0);
     };
-  }, [manageHistory]);
+  }, [manageHistory, sheetId]);
 
   const portalRoot = getAppPortalRoot() || document.body;
 
