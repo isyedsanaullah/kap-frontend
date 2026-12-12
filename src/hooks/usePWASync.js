@@ -37,9 +37,22 @@ export function usePWASync() {
       }
       if (data.type === 'KAP_SYNC_DONE') {
         setIsSyncing(false);
-        setPendingCount(0);
-        localStorage.setItem('kap-pending', '0');
-        setLastSyncedAt(new Date());
+        if (data.suspended) {
+          window.dispatchEvent(
+            new CustomEvent('kap-shop-suspended', {
+              detail: {
+                statusReason:
+                  data.statusReason || 'This shop account is currently suspended.',
+              },
+            })
+          );
+          return;
+        }
+        if (!data.anyFailed) {
+          setPendingCount(0);
+          localStorage.setItem('kap-pending', '0');
+          setLastSyncedAt(new Date());
+        }
       }
     };
 

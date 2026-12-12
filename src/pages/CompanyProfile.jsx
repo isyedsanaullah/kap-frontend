@@ -24,7 +24,9 @@ import { Button } from '../components/ui';
 import { HugeIcon } from '../components/icons/HugeIcon';
 import { PublicFooter } from '../components/layout/Footers';
 
-const API_BASE = import.meta.env.VITE_API_URL || 'https://kapi.itrcpak.com/api';
+import { API_URL, BRAND_MODE } from '../config';
+
+const API_BASE = API_URL;
 
 /* ── Business categories ─────────────────────────────────── */
 const CATEGORIES = [
@@ -117,21 +119,36 @@ const useCounter = (target, duration = 1200) => {
 };
 
 /* ── Fallback static data if API or DB is unavailable ──── */
-const FALLBACK_COMPANY_DATA = {
-  companyName: 'Karachi Auto Parts',
-  shortcut: 'KAP',
-  ownerName: 'Syed Latif Ullah Hairan',
-  ownerImage:
-    'https://res.cloudinary.com/dm1dxc98q/image/upload/v1786651866/WhatsApp_Image_2026-08-14_at_1.07.34_AM_fowbm9.jpg',
-  logo: 'https://res.cloudinary.com/dm1dxc98q/image/upload/v1767645526/company/logo.png',
-  businessDescription:
-    'Karachi Auto Parts (KAP) specializes in high-quality parts and components for excavators, heavy machinery, construction equipment, and related heavy equipment. We provide reliable components including hydraulic parts, engine components, undercarriage parts, and more to keep your heavy machinery operating at peak performance.',
-  statistics: {
-    customers: 150,
-    products: 1200,
-    averageDailySales: 450000,
-  },
-};
+const FALLBACK_COMPANY_DATA =
+  BRAND_MODE === 'kap'
+    ? {
+        companyName: 'Karachi Auto Parts',
+        shortcut: 'KAP',
+        ownerName: 'Syed Latif Ullah Hairan',
+        ownerImage:
+          'https://res.cloudinary.com/dm1dxc98q/image/upload/v1786651866/WhatsApp_Image_2026-08-14_at_1.07.34_AM_fowbm9.jpg',
+        logo: 'https://res.cloudinary.com/dm1dxc98q/image/upload/v1767645526/company/logo.png',
+        businessDescription:
+          'Karachi Auto Parts (KAP) specializes in high-quality parts and components for excavators, heavy machinery, construction equipment, and related heavy equipment. We provide reliable components including hydraulic parts, engine components, undercarriage parts, and more to keep your heavy machinery operating at peak performance.',
+        statistics: {
+          customers: 150,
+          products: 1200,
+          averageDailySales: 450000,
+        },
+      }
+    : {
+        companyName: 'Shop Profile',
+        shortcut: '',
+        ownerName: '',
+        ownerImage: '',
+        logo: '',
+        businessDescription: 'Inventory, sales and customer management.',
+        statistics: {
+          customers: 0,
+          products: 0,
+          averageDailySales: 0,
+        },
+      };
 
 /* ── Intersection Observer hook for scroll animations ── */
 const useScrollAnimation = () => {

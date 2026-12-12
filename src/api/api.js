@@ -1,11 +1,9 @@
 // src/api/api.js
 import axios from "axios";
-
-const API_BASE_URL =
-  import.meta.env.VITE_API_URL || "https://kapi.itrcpak.com/api";
+import { API_URL } from "../config";
 
 const api = axios.create({
-  baseURL: API_BASE_URL,
+  baseURL: API_URL,
   withCredentials: true,
   headers: { "Content-Type": "application/json" },
 });
@@ -33,6 +31,19 @@ api.interceptors.response.use(
     const status = err.response?.status;
     const code   = err.response?.data?.code;
     const url    = err.config?.url || "";
+
+    /* ── Suspended shop → show notice and preserve offline IndexedDB ── */
+    if (status === 403 && code === "SHOP_SUSPENDED") {
+      window.dispatchEvent(new CustomEvent("kap-shop-suspended", {
+        detail: {
+          statusReason:
+            err.response?.data?.statusReason ||
+            err.response?.data?.message ||
+            "This shop account is currently suspended."
+        }
+      }));
+      return Promise.reject(err);
+    }
 
     /* ── Database errors → dispatch popup event, NEVER logout ── */
     if (code === "DATABASE_UNAVAILABLE" || code === "DATABASE_TIMEOUT") {

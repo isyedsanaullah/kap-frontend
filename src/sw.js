@@ -8,6 +8,7 @@ import { NetworkFirst, NetworkOnly } from 'workbox-strategies';
 import { BackgroundSyncPlugin }  from 'workbox-background-sync';
 import { ExpirationPlugin }      from 'workbox-expiration';
 import { CacheableResponsePlugin } from 'workbox-cacheable-response';
+import { replayQueueSafely }     from './utils/offlineSyncReplay.js';
 
 /* ── 1. Precache all static assets ─────────────────────────────── */
 precacheAndRoute(self.__WB_MANIFEST);
@@ -36,25 +37,32 @@ registerRoute(
 /* ── 3. Background Sync for mutations ────────────────────────────
  * POST / PUT / PATCH / DELETE to /api/* are attempted normally.
  * If the network fails (offline), Workbox stores the request in
- * IndexedDB and retries it automatically when connectivity returns.
+ * IndexedDB and retries it when connectivity returns.
+ * If replay receives 403 (e.g. SHOP_SUSPENDED), the entry is pushed
+ * back via unshiftRequest so offline sales are NEVER discarded.
  */
 const bgSync = new BackgroundSyncPlugin('kap-mutations', {
   maxRetentionTime: 72 * 60, // store up to 72 hours
   async onSync({ queue }) {
-    // Tell all open tabs that sync is starting
     const clients = await self.clients.matchAll({ includeUncontrolled: true });
     clients.forEach(c => c.postMessage({ type: 'KAP_SYNC_START' }));
 
-    let anyFailed = false;
+    let result = { anyFailed: false, suspended: false, statusReason: null };
     try {
-      await queue.replayRequests();
+      result = await replayQueueSafely(queue);
     } catch {
-      anyFailed = true;
+      result = { anyFailed: true, suspended: false, statusReason: null };
     }
 
-    // Notify all tabs that sync finished
     const clients2 = await self.clients.matchAll({ includeUncontrolled: true });
-    clients2.forEach(c => c.postMessage({ type: 'KAP_SYNC_DONE', anyFailed }));
+    clients2.forEach(c =>
+      c.postMessage({
+        type: 'KAP_SYNC_DONE',
+        anyFailed: result.anyFailed,
+        suspended: result.suspended,
+        statusReason: result.statusReason,
+      })
+    );
   },
 });
 
