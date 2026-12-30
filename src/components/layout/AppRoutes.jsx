@@ -13,6 +13,12 @@ const MobileProfilePage = lazy(() => import('../../pages/mobile/MobileProfilePag
 const MobileSettingsPage = lazy(() => import('../../pages/mobile/MobileSettingsPage'));
 const MobileDraftsPage = lazy(() => import('../../pages/mobile/MobileDraftsPage'));
 const MobileSaleDetailPage = lazy(() => import('../../pages/mobile/MobileSaleDetailPage'));
+const MobileSalesPage = lazy(() => import('../../pages/mobile/MobileSalesPage'));
+const MobileCustomersPage = lazy(() => import('../../pages/mobile/MobileCustomersPage'));
+const MobileProductsPage = lazy(() => import('../../pages/mobile/MobileProductsPage'));
+const MobileStockPage = lazy(() => import('../../pages/mobile/MobileStockPage'));
+const MobilePaymentsPage = lazy(() => import('../../pages/mobile/MobilePaymentsPage'));
+const MobileExportPage = lazy(() => import('../../pages/mobile/MobileExportPage'));
 const Products = lazy(() => import('../../pages/products/Products'));
 const ProductNew = lazy(() => import('../../pages/products/ProductNew'));
 const ProductDetail = lazy(() => import('../../pages/products/ProductDetail'));
@@ -59,18 +65,18 @@ export default function AppRoutes({ homePath = '/dashboard', isMobile = false })
         <Route path="/search" element={<MobileSearchPage />} />
 
         {/* Products */}
-        <Route path="/products" element={<Products />} />
+        <Route path="/products" element={isMobile ? <MobileProductsPage /> : <Products />} />
         <Route path="/products/new" element={<ProductNew />} />
         <Route path="/products/:id" element={<ProductDetail />} />
         <Route path="/products/:id/edit" element={<ProductEdit />} />
 
         {/* Customers */}
-        <Route path="/customers" element={<Customers />} />
+        <Route path="/customers" element={isMobile ? <MobileCustomersPage /> : <Customers />} />
         <Route path="/customers/:id" element={<CustomerDetail />} />
         <Route path="/customers/:id/edit" element={<CustomerEdit />} />
 
         {/* Sales */}
-        <Route path="/sales" element={<Sales />} />
+        <Route path="/sales" element={isMobile ? <MobileSalesPage /> : <Sales />} />
         <Route path="/sales/new" element={isMobile ? <MobileCreateSalePage /> : <SaleEdit />} />
         <Route path="/sales/:id" element={isMobile ? <MobileSaleDetailPage /> : <SaleDetail />} />
         <Route path="/sales/:id/edit" element={<SaleEdit />} />
@@ -81,14 +87,14 @@ export default function AppRoutes({ homePath = '/dashboard', isMobile = false })
 
         {/* Others */}
         <Route path="/employees" element={<Employees />} />
-        <Route path="/payment-history" element={<PaymentHistory />} />
+        <Route path="/payment-history" element={isMobile ? <MobilePaymentsPage /> : <PaymentHistory />} />
         <Route path="/payment-history/:id" element={<PaymentDetail />} />
         <Route path="/payments/:id" element={<PaymentDetail />} />
         <Route path="/due-reminders" element={<DueReminders />} />
-        <Route path="/export-reports" element={<ExportReports />} />
+        <Route path="/export-reports" element={isMobile ? <MobileExportPage /> : <ExportReports />} />
         <Route path="/profile" element={isMobile ? <MobileProfilePage /> : <Profile />} />
         <Route path="/notifications" element={isMobile ? <MobileNotificationsPage /> : <Notifications />} />
-        <Route path="/stock" element={<Stock />} />
+        <Route path="/stock" element={isMobile ? <MobileStockPage /> : <Stock />} />
         <Route path="/drafts" element={isMobile ? <MobileDraftsPage /> : <Drafts />} />
         <Route path="/settings" element={isMobile ? <MobileSettingsPage /> : <Setting />} />
         <Route path="/setting" element={isMobile ? <MobileSettingsPage /> : <Setting />} />

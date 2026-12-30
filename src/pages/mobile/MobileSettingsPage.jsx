@@ -100,6 +100,8 @@ export default function MobileSettingsPage() {
     isOnline,
     downloadRange,
     setDownloadRange,
+    availableRanges = ['1y', '2y', 'all'],
+    isAllDownloaded = false,
     syncEstimate,
     estimateLoading,
     localStats,
@@ -337,47 +339,65 @@ export default function MobileSettingsPage() {
           </span>
         </div>
 
-        <div className="grid grid-cols-3 gap-2" role="group" aria-label="Sales and payment history range">
-          {[
+        {(() => {
+          const rangeItems = [
             { id: '1y', label: '1 Year' },
             { id: '2y', label: '2 Years' },
             { id: 'all', label: 'All' },
-          ].map((opt) => {
-            const active = downloadRange === opt.id;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                aria-pressed={active}
-                disabled={downloading || cacheSyncing}
-                onClick={() => {
-                  navigator.vibrate?.(6);
-                  setDownloadRange(opt.id);
-                }}
-                className={`kf-key !min-h-[44px] !py-2 text-[13px] font-extrabold cursor-pointer ${
-                  active ? 'kf-on' : 'bg-b-surface2 text-t-primary'
-                }`}
-              >
-                {opt.label}
-              </button>
-            );
-          })}
-        </div>
+          ].filter((opt) => availableRanges.includes(opt.id));
+          if (rangeItems.length <= 1) return null;
+          return (
+            <div
+              className={`grid ${rangeItems.length === 2 ? 'grid-cols-2' : 'grid-cols-3'} gap-2`}
+              role="group"
+              aria-label="Sales and payment history range"
+            >
+              {rangeItems.map((opt) => {
+                const active = downloadRange === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    aria-pressed={active}
+                    disabled={downloading || cacheSyncing}
+                    onClick={() => {
+                      navigator.vibrate?.(6);
+                      setDownloadRange(opt.id);
+                    }}
+                    className={`kf-key !min-h-[44px] !py-2 text-[13px] font-extrabold cursor-pointer ${
+                      active ? 'kf-on' : 'bg-b-surface2 text-t-primary'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          );
+        })()}
 
         <div className="kset-dev bg-b-surface2 space-y-3">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
               <p className="text-[11px] font-bold uppercase tracking-wider text-t-tertiary">
-                Able to download
+                {isAllDownloaded && !downloading && !cacheSyncing ? 'Status' : 'Able to download'}
               </p>
-              <p className="text-[20px] font-extrabold text-t-primary tabular-nums leading-tight mt-0.5">
-                {estimateLoading && !syncEstimate
-                  ? '...'
-                  : syncEstimate
-                    ? formatBytes(syncEstimate.estimatedBytes)
-                    : isOnline
-                      ? '—'
-                      : 'Offline'}
+              <p
+                className={`text-[20px] font-extrabold tabular-nums leading-tight mt-0.5 ${
+                  isAllDownloaded && !downloading && !cacheSyncing
+                    ? 'text-[#0f6b4f] dark:text-[#6ee7b7]'
+                    : 'text-t-primary'
+                }`}
+              >
+                {isAllDownloaded && !downloading && !cacheSyncing
+                  ? 'All Downloaded'
+                  : estimateLoading && !syncEstimate
+                    ? '...'
+                    : syncEstimate
+                      ? formatBytes(syncEstimate.estimatedBytes)
+                      : isOnline
+                        ? '—'
+                        : 'Offline'}
               </p>
               {syncEstimate?.counts ? (
                 <p className="text-[11px] font-semibold text-t-secondary tabular-nums mt-0.5 truncate">
@@ -419,7 +439,7 @@ export default function MobileSettingsPage() {
 
           <button
             type="button"
-            disabled={!isOnline || downloading || cacheSyncing}
+            disabled={!isOnline || downloading || cacheSyncing || isAllDownloaded}
             onClick={async () => {
               navigator.vibrate?.(8);
               if (!isOnline) {
@@ -430,11 +450,21 @@ export default function MobileSettingsPage() {
               if (res?.success) pop.downloaded('Offline data saved');
               else if (res?.error) pop.error('Download failed');
             }}
-            style={{ '--c': '#3649a8', '--i': 0 }}
-            className="kset-tile !min-h-[52px] !py-2.5 w-full flex items-center justify-center gap-2.5 text-white cursor-pointer disabled:opacity-50"
+            style={{ '--c': isAllDownloaded && !downloading ? '#0f6b4f' : '#3649a8', '--i': 0 }}
+            className="kset-tile !min-h-[52px] !py-2.5 w-full flex items-center justify-center gap-2.5 text-white cursor-pointer disabled:opacity-75"
           >
             {downloading ? (
               <SpinnerIcon />
+            ) : isAllDownloaded ? (
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
+                <path
+                  d="M4.5 12.5 9.5 17.5 19.5 6.5"
+                  stroke="currentColor"
+                  strokeWidth="2.6"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
             ) : (
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
                 <path
@@ -459,7 +489,9 @@ export default function MobileSettingsPage() {
                       ? downloadProgress.percent
                       : syncPercent || 0
                   }%`
-                : 'Download Now'}
+                : isAllDownloaded
+                  ? 'All Downloaded'
+                  : 'Download Now'}
             </span>
           </button>
         </div>

@@ -4,10 +4,36 @@ import service from '../../api/service';
 import { pop } from './pop';
 import MobileNotificationCard from './MobileNotificationCard';
 import MobileNotificationsBar from './MobileNotificationsBar';
+import MobileLoginActionModal from './MobileLoginActionModal';
 import MobilePagination from './MobilePagination';
+import {
+  extractAccountName,
+  formatAlertDateTime,
+  formatLoginDevice,
+} from './notificationFormat';
 
 const PAGE_SIZE = 15;
+const CONFIRMED_KEY = 'kap_confirmed_logins_v1';
+const REVOKED_KEY = 'kap_revoked_logins_v1';
 const changed = () => window.dispatchEvent(new Event('kap-notifs-changed'));
+
+function readIdList(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeIdList(key, ids) {
+  try {
+    localStorage.setItem(key, JSON.stringify(ids.slice(-100)));
+  } catch {
+    // ignore storage errors
+  }
+}
 
 function linkFor({ type = '', referenceId: id, referenceType }) {
   const deleted = type.endsWith('DELETED');
@@ -28,18 +54,29 @@ export default function MobileNotificationsPage() {
   const navigate = useNavigate();
   const [list, setList] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState('all');
   const [page, setPage] = useState(1);
   const [busy, setBusy] = useState(null);
-  const [revoking, setRevoking] = useState(null);
-  const [revoked, setRevoked] = useState([]);
-  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [activeLogin, setActiveLogin] = useState(null);
+  const [revoking, setRevoking] = useState(false);
+  const [revokingAll, setRevokingAll] = useState(false);
+  const [confirmedIds, setConfirmedIds] = useState(() => readIdList(CONFIRMED_KEY));
+  const [revokedIds, setRevokedIds] = useState(() => readIdList(REVOKED_KEY));
 
   const load = useCallback(async () => {
     try {
       const res = await service.getNotifications();
-      setList(Array.isArray(res) ? res : res?.notifications || []);
-      setNowMs(Date.now());
+      const items = Array.isArray(res) ? res : res?.notifications || [];
+      const hasUnread = items.some((n) => !n.isRead);
+
+      setList(hasUnread ? items.map((n) => ({ ...n, isRead: true })) : items);
+
+      // Automatically mark all unread alerts as read when visiting Alerts
+      if (hasUnread) {
+        service
+          .markAllNotificationsRead()
+          .then(() => changed())
+          .catch(() => {});
+      }
     } catch {
       pop.error('Could not load alerts');
     } finally {
@@ -65,55 +102,68 @@ export default function MobileNotificationsPage() {
     }
   };
 
-  const markRead = async (n) => {
-    if (n.isRead) return;
-    try {
-      await service.markNotificationRead(n._id);
-      setList((l) => l.map((x) => (x._id === n._id ? { ...x, isRead: true } : x)));
-      changed();
-    } catch {
-      pop.error('Could not mark read');
-    }
+  const handleConfirmLogin = (n) => {
+    if (!n?._id) return;
+    setConfirmedIds((prev) => {
+      if (prev.includes(n._id)) return prev;
+      const next = [...prev, n._id];
+      writeIdList(CONFIRMED_KEY, next);
+      return next;
+    });
+    pop.info('Login confirmed');
+    setActiveLogin(null);
   };
 
-  const revoke = async (n) => {
-    const sessionId = n.data?.sessionId;
+  const handleRevokeLogin = async (n) => {
+    const sessionId = n?.data?.sessionId;
     if (!sessionId) {
+      setActiveLogin(null);
       navigate('/settings');
       return;
     }
-    setRevoking(n._id);
+    setRevoking(true);
     try {
       await service.revokeSession(sessionId);
       pop.deleted('Session revoked');
     } catch (err) {
       if (err?.response?.status !== 404) {
         pop.error('Could not revoke');
-        setRevoking(null);
+        setRevoking(false);
         return;
       }
       pop.info('Already revoked');
     }
-    setRevoked((r) => [...r, n._id]);
-    setRevoking(null);
-    markRead(n);
+    setRevokedIds((prev) => {
+      if (prev.includes(n._id)) return prev;
+      const next = [...prev, n._id];
+      writeIdList(REVOKED_KEY, next);
+      return next;
+    });
+    setRevoking(false);
+    setActiveLogin(null);
   };
 
-  const shown = filter === 'unread' ? list.filter((n) => !n.isRead) : list;
-  const totalPages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
+  const handleRevokeAllOther = async () => {
+    setRevokingAll(true);
+    try {
+      await service.revokeAllOtherSessions();
+      pop.deleted('Other devices logged out');
+      setActiveLogin(null);
+    } catch {
+      pop.error('Could not log out other devices');
+    } finally {
+      setRevokingAll(false);
+    }
+  };
+
+  const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
   const current = Math.min(page, totalPages);
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <MobileNotificationsBar
-        filter={filter}
-        onFilter={(f) => {
-          setFilter(f);
-          setPage(1);
-        }}
+        total={list.length}
         busy={busy}
-        unread={list.filter((n) => !n.isRead).length}
-        hasRead={list.some((n) => n.isRead)}
         onRefresh={() =>
           run('refresh', async () => {
             const res = await service.generateSystemNotifications();
@@ -122,61 +172,79 @@ export default function MobileNotificationsPage() {
             else pop.info('Up to date');
           })
         }
-        onReadAll={() =>
-          run('read', async () => {
-            await service.markAllNotificationsRead();
-            setList((l) => l.map((n) => ({ ...n, isRead: true })));
-          })
-        }
         onClear={() =>
           run('clear', async () => {
             await service.deleteReadNotifications();
             setList((l) => l.filter((n) => !n.isRead));
-            pop.deleted('Read alerts cleared');
+            setPage(1);
+            pop.deleted('Alerts cleared');
           })
         }
       />
 
       {loading ? (
-        [1, 2, 3].map((i) => <div key={i} className="h-24 rounded-2xl bg-b-surface2 animate-pulse" />)
-      ) : shown.length === 0 ? (
-        <p className="py-10 text-center font-semibold text-t-secondary">No alerts</p>
+        [1, 2, 3].map((i) => <div key={i} className="knc knc-skel" />)
+      ) : list.length === 0 ? (
+        <div className="knc py-10 text-center">
+          <p className="text-[14px] font-semibold text-t-secondary">No alerts</p>
+        </div>
       ) : (
-        shown.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE).map((n) => (
-          <MobileNotificationCard
-            key={n._id}
-            item={n}
-            nowMs={nowMs}
-            revoked={revoked.includes(n._id)}
-            revoking={revoking === n._id}
-            onOpen={() => {
-              markRead(n);
-              const link = linkFor(n);
-              if (link) navigate(link);
-            }}
-            onRevoke={() => revoke(n)}
-            onRead={() => markRead(n)}
-            onDelete={() =>
-              run('delete', async () => {
-                await service.deleteNotification(n._id);
-                setList((l) => l.filter((x) => x._id !== n._id));
-                pop.deleted('Alert removed');
-              })
-            }
-          />
-        ))
+        list.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE).map((n) => {
+          const link = linkFor(n);
+          return (
+            <MobileNotificationCard
+              key={n._id}
+              item={n}
+              hasLink={Boolean(link)}
+              confirmed={confirmedIds.includes(n._id)}
+              revoked={revokedIds.includes(n._id)}
+              onOpen={() => {
+                if (link) navigate(link);
+              }}
+              onTakeAction={() => setActiveLogin(n)}
+              onDelete={() =>
+                run('delete', async () => {
+                  await service.deleteNotification(n._id);
+                  setList((l) => l.filter((x) => x._id !== n._id));
+                  pop.deleted('Alert removed');
+                })
+              }
+            />
+          );
+        })
       )}
 
-      {shown.length > PAGE_SIZE && (
+      {list.length > PAGE_SIZE && (
         <MobilePagination
           currentPage={current}
           totalPages={totalPages}
-          totalItems={shown.length}
+          totalItems={list.length}
           pageSize={PAGE_SIZE}
           onPageChange={(p) => {
             setPage(p);
             window.scrollTo({ top: 0 });
           }}
+        />
+      )}
+
+      {activeLogin && (
+        <MobileLoginActionModal
+          item={activeLogin}
+          deviceLabel={formatLoginDevice(activeLogin)}
+          dateTimeLabel={formatAlertDateTime(activeLogin.createdAt)}
+          accountName={extractAccountName(activeLogin)}
+          confirmed={confirmedIds.includes(activeLogin._id)}
+          revoked={revokedIds.includes(activeLogin._id)}
+          revoking={revoking}
+          revokingAll={revokingAll}
+          onConfirm={() => handleConfirmLogin(activeLogin)}
+          onRevoke={() => handleRevokeLogin(activeLogin)}
+          onRevokeAll={handleRevokeAllOther}
+          onOpenSettings={() => {
+            setActiveLogin(null);
+            navigate('/settings');
+          }}
+          onClose={() => setActiveLogin(null)}
         />
       )}
     </div>

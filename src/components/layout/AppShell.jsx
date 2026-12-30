@@ -18,6 +18,7 @@ import MobileBottomBar from './MobileBottomBar';
 import MobileMoreSheet from './MobileMoreSheet';
 import NotificationsDrawer from './NotificationsDrawer';
 import PopHost from '../../pages/mobile/PopToast';
+import MobileHomeBg from '../../pages/mobile/MobileHomeBg';
 import ProfileMenu from './ProfileMenu';
 import RouteErrorBoundary from './RouteErrorBoundary';
 import AppRoutes from './AppRoutes';
@@ -32,7 +33,6 @@ const MobileReceivePaymentModal = lazy(() => import('../../pages/mobile/MobileRe
 const MobileAddStockSheet = lazy(() => import('../mobile/MobileAddStockSheet'));
 const MobileAddCustomerSheet = lazy(() => import('../mobile/MobileAddCustomerSheet'));
 const MobileAddProductModal = lazy(() => import('../../pages/mobile/MobileAddProductModal'));
-const MobileExportModal = lazy(() => import('../../pages/mobile/MobileExportModal'));
 
 const MAIN_MOBILE_PATHS = new Set([
   '/dashboard',
@@ -200,7 +200,12 @@ export default function AppShell() {
       openAddCustomer: () => openSheet('customer', null),
       openAddProduct: () => openSheet('product', null),
       openExport: () => {
-        if (isAdmin) openSheet('export', null);
+        if (!isAdmin) return;
+        setNotifOpen(false);
+        setProfileOpen(false);
+        setMoreOpen(false);
+        setActiveSheet({ type: null, payload: null });
+        navigate('/export-reports');
       },
       closeSheet,
     }),
@@ -311,27 +316,13 @@ export default function AppShell() {
     navigate('/', { replace: true });
   };
 
-  const handleMobilePdfExport = useCallback(
-    async (reportType, params = {}, customFilename = '') => {
-      if (!isOnline) throw new Error('Offline');
-      const blob = await service.exportMasterPDF(reportType, params);
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = customFilename || `${reportType}-report.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(url);
-    },
-    [isOnline]
-  );
-
   return (
     <HeaderProvider>
       <MobileActionsContext.Provider value={mobileActions}>
         <div
           className={`relative min-h-dvh overflow-x-clip bg-b-surface1 text-t-primary transition-[padding,background-color,color] duration-250 ease-out ${
+            isMobile ? 'mhome-page' : ''
+          } ${
             !isMobile
               ? compact
                 ? 'xl:pl-22'
@@ -339,6 +330,8 @@ export default function AppShell() {
               : ''
           }`}
         >
+          {isMobile && <MobileHomeBg />}
+
           {!isMobile && (
             <Sidebar
               navItems={navItems}
@@ -384,7 +377,7 @@ export default function AppShell() {
             onNavigate={navigate}
           />
 
-          <div className="lg:pt-22 pt-0 pb-8 max-md:pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))]">
+          <div className="relative z-[1] lg:pt-22 pt-0 pb-8 max-md:pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))]">
             <main className="center-with-sidebar pt-2 max-md:pt-1">
               <ContentArea>
                 <RouteErrorBoundary>
@@ -477,9 +470,6 @@ export default function AppShell() {
             )}
             {activeSheet.type === 'product' && (
               <MobileAddProductModal open manageHistory={false} onClose={closeSheet} />
-            )}
-            {isAdmin && activeSheet.type === 'export' && (
-              <MobileExportModal onClose={closeSheet} onDownload={handleMobilePdfExport} />
             )}
           </Suspense>
 

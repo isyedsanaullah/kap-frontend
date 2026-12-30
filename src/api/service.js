@@ -41,6 +41,11 @@ const service = {
     return res.data;
   },
 
+  getMobileCardGraphs: async () => {
+    const res = await api.get(routes.analytics.mobileCards);
+    return res.data;
+  },
+
   /* =========================
      CUSTOMERS
   ========================= */

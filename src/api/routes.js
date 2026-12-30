@@ -16,6 +16,7 @@ const routes = {
     productProfit: "/analytics/product-profit",
     activity:      "/analytics/activity",
     stockSummary:  "/analytics/stock-summary",
+    mobileCards:   "/analytics/mobile-cards",
   },
   customers: {
     base: "/customers",

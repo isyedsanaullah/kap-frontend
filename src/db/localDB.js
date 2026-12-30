@@ -168,26 +168,28 @@ export const updateDraft = async (localId, updates) => {
 };
 
 /* ── Storage Stats & Orphan Cleanup ───────────────────────── */
+const byteEncoder = typeof TextEncoder !== 'undefined' ? new TextEncoder() : null;
+function measureJsonBytes(value) {
+  try {
+    const str = JSON.stringify(value);
+    return byteEncoder ? byteEncoder.encode(str).length : str.length;
+  } catch {
+    return 0;
+  }
+}
+
 async function estimateStoreBytes(store, count) {
   if (!count) return 0;
-  const db = await openDB();
-  return new Promise((resolve) => {
-    const req = db.transaction(store, 'readonly').objectStore(store).openCursor();
-    let sampleCount = 0;
-    let sampleBytes = 0;
-    req.onsuccess = (e) => {
-      const cursor = e.target.result;
-      if (cursor && sampleCount < 40) {
-        sampleBytes += new Blob([JSON.stringify(cursor.value)]).size;
-        sampleCount += 1;
-        cursor.continue();
-      } else {
-        const avg = sampleCount > 0 ? sampleBytes / sampleCount : 400;
-        resolve(Math.round(avg * count));
-      }
-    };
-    req.onerror = () => resolve(count * 400);
-  });
+  try {
+    const rows = await getAll(store);
+    let total = 0;
+    for (const row of rows) {
+      total += measureJsonBytes(row);
+    }
+    return Math.round(total);
+  } catch {
+    return count * 400;
+  }
 }
 
 export async function getLocalStorageStats() {
@@ -206,10 +208,7 @@ export async function getLocalStorageStats() {
     estimateStoreBytes('payments', payCount),
   ]);
 
-  const metaBytes = metaList.reduce(
-    (sum, m) => sum + new Blob([JSON.stringify(m)]).size,
-    0
-  );
+  const metaBytes = metaList.reduce((sum, m) => sum + measureJsonBytes(m), 0);
 
   return {
     counts: {

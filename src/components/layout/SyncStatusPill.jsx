@@ -35,6 +35,25 @@ function PhoneCloudSyncIcon({ mode }) {
   );
 }
 
+function BigCheckTickIcon() {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className="kap-tick-pop"
+    >
+      <path d="M4.5 12.5 9.5 17.5 19.5 6.5" pathLength="1" className="kap-tick-draw" />
+    </svg>
+  );
+}
+
 /**
  * SyncStatusPill — Online / Syncing / Synced ✓ indicator
  * - Desktop: Unchanged badge behavior
@@ -43,6 +62,8 @@ function PhoneCloudSyncIcon({ mode }) {
 export function SyncStatusPill({
   isOnline,
   isSyncing,
+  isChecking = false,
+  showBigTick = false,
   lastSyncedAt,
   pendingCount = 0,
   needsSync = false,
@@ -76,7 +97,7 @@ export function SyncStatusPill({
           }}
           aria-label="Offline"
           title="Offline"
-          className="relative inline-flex items-center gap-1.5 h-9 px-2.5 rounded-full bg-[#DC2626]/10 border border-[#DC2626]/25 text-[#B91C1C] dark:text-[#F87171] text-caption font-semibold cursor-pointer"
+          className="relative inline-flex items-center gap-1.5 h-9 px-2.5 rounded-full ksync-glass ksync-glass--offline text-[#B91C1C] dark:text-[#F87171] text-caption font-semibold cursor-pointer"
         >
           <PhoneCloudSyncIcon mode="offline" />
           {countLabel > 0 && (
@@ -89,6 +110,36 @@ export function SyncStatusPill({
       );
     }
 
+    if (isChecking) {
+      return (
+        <button
+          type="button"
+          disabled
+          aria-label="Checking for updates"
+          className="relative inline-flex items-center justify-center h-9 px-2.5 rounded-full ksync-glass ksync-glass--synced text-[#1E7B3A] dark:text-[#3DBE63]"
+        >
+          <PhoneCloudSyncIcon mode="syncing" />
+        </button>
+      );
+    }
+
+    if (showBigTick) {
+      return (
+        <button
+          type="button"
+          onClick={() => {
+            navigator.vibrate?.(6);
+            onSyncClick?.();
+          }}
+          aria-label="All synced"
+          title="All synced"
+          className="relative inline-flex items-center justify-center h-9 px-2.5 rounded-full ksync-glass ksync-glass--synced text-[#1E7B3A] dark:text-[#3DBE63] cursor-pointer"
+        >
+          <BigCheckTickIcon />
+        </button>
+      );
+    }
+
     if (isSyncing) {
       const hasPct = typeof syncPercent === 'number' && Number.isFinite(syncPercent);
       const label = hasPct ? `${syncPercent}%` : 'Syncing...';
@@ -97,7 +148,7 @@ export function SyncStatusPill({
           type="button"
           disabled
           aria-label={hasPct ? `Syncing ${syncPercent}%` : 'Syncing'}
-          className="inline-flex items-center gap-1.5 h-9 px-2.5 rounded-full bg-[#F97316]/12 border border-[#F97316]/25 text-[#B45309] dark:text-[#FB923C] text-[11px] font-bold tabular-nums"
+          className="inline-flex items-center gap-1.5 h-9 px-2.5 rounded-full ksync-glass ksync-glass--syncing text-[#B45309] dark:text-[#FB923C] text-[11px] font-bold tabular-nums"
         >
           <PhoneCloudSyncIcon mode="syncing" />
           <span>{label}</span>
@@ -115,7 +166,7 @@ export function SyncStatusPill({
           }}
           aria-label="Sync pending drafts"
           title="Tap to sync pending drafts"
-          className="relative inline-flex items-center gap-1.5 h-9 px-2.5 rounded-full bg-[#F97316]/12 border border-[#F97316]/30 text-[#B45309] dark:text-[#FB923C] text-[11px] font-bold cursor-pointer"
+          className="relative inline-flex items-center gap-1.5 h-9 px-2.5 rounded-full ksync-glass ksync-glass--syncing text-[#B45309] dark:text-[#FB923C] text-[11px] font-bold cursor-pointer"
         >
           <PhoneCloudSyncIcon mode="pending" />
           {countLabel > 0 && <span className="tabular-nums">{countLabel}</span>}
@@ -133,7 +184,7 @@ export function SyncStatusPill({
         }}
         aria-label="Synced"
         title="Synced"
-        className="relative inline-flex items-center justify-center h-9 px-2.5 rounded-full bg-[#289A48]/12 border border-[#289A48]/25 text-[#1E7B3A] dark:text-[#3DBE63] cursor-pointer"
+        className="relative inline-flex items-center justify-center h-9 px-2.5 rounded-full ksync-glass ksync-glass--synced text-[#1E7B3A] dark:text-[#3DBE63] cursor-pointer"
       >
         <PhoneCloudSyncIcon mode="synced" />
       </button>

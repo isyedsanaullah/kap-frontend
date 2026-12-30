@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight01Icon, CloudUploadIcon } from '@hugeicons/core-free-icons';
 import { useAuth } from '../../context/AuthContext';
@@ -6,23 +7,61 @@ import { useMobileActions } from '../../context/mobileActionsContext';
 import { HugeIcon, IconBadge } from '../../components/icons/HugeIcon';
 import MobileActionCards from './MobileActionCards';
 import MobileRecentActivity from './MobileRecentActivity';
+import MobileSyncOptionsSheet from './MobileSyncOptionsSheet';
+import useMobileCardGraphs from './useMobileCardGraphs';
+import { pop } from './pop';
 
 /**
  * Action-First Phone Home (< 768px)
  * Composes:
+ * - MobileHomeBg (fixed sweeping 3-line background SVG behind glass cards)
  * - Offline / Pending Drafts alert strip (when applicable)
- * - MobileActionCards (3D swipe carousel + Admin Export card)
- * - MobileRecentActivity (box-free Sales / Payments feed)
+ * - MobileActionCards (swipe carousel with bg graphs & frosted glass overlay + Admin Export bar)
+ * - MobileRecentActivity (frosted glass Sales / Payments feed)
  */
 export default function MobileHome() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { isOnline, pendingCount, failedCount } = useOffline();
+  const {
+    isOnline,
+    pendingCount,
+    failedCount,
+    localStats,
+    syncing,
+    cacheSyncing,
+    downloading,
+    syncAll,
+    checkAndSyncNewData,
+  } = useOffline();
   const { openReceivePayment, openAddStock, openAddCustomer, openAddProduct, openExport } =
     useMobileActions();
+  const { data: graphData } = useMobileCardGraphs(isOnline);
+  const [syncSheetOpen, setSyncSheetOpen] = useState(false);
 
   const isAdmin = user?.role === 'admin';
   const totalDraftIssues = pendingCount + failedCount;
+  const isAnySyncing = syncing || cacheSyncing || downloading;
+
+  const handleQuickSync = async () => {
+    if (!isOnline) {
+      pop.error('Offline');
+      setSyncSheetOpen(true);
+      return;
+    }
+    if (totalDraftIssues > 0) {
+      const res = await syncAll();
+      if (res?.okCount > 0 && res?.failCount === 0) {
+        pop.added(`${res.okCount} synced`);
+      } else if (res?.failCount > 0) {
+        pop.error(`${res.failCount} failed`);
+      }
+      window.dispatchEvent(new CustomEvent('kap-mobile-refresh'));
+      return;
+    }
+    const res = await checkAndSyncNewData({ silent: false });
+    window.dispatchEvent(new CustomEvent('kap-mobile-refresh'));
+    pop.info(res?.synced ? 'Synced' : 'Up to date');
+  };
 
   return (
     <div className="space-y-4">
@@ -30,7 +69,7 @@ export default function MobileHome() {
         <button
           type="button"
           onClick={() => navigate('/drafts')}
-          className="w-full flex items-center justify-between gap-3 p-3.5 rounded-3xl bg-b-surface2 border border-[#F97316]/35 shadow-widget text-left active:scale-[0.99] transition-transform cursor-pointer"
+          className="mhome-alert-glass w-full flex items-center justify-between gap-3 p-3.5 rounded-3xl border border-[#F97316]/35 shadow-widget text-left active:scale-[0.99] transition-transform cursor-pointer"
         >
           <div className="flex items-center gap-3 min-w-0">
             <IconBadge
@@ -55,18 +94,24 @@ export default function MobileHome() {
 
       <MobileActionCards
         isAdmin={isAdmin}
+        graphData={graphData}
+        syncMeta={{ localStats, pendingCount: totalDraftIssues, isSyncing: isAnySyncing }}
         onReceivePayment={() => openReceivePayment()}
         onAddStock={() => openAddStock()}
         onAddCustomer={() => openAddCustomer()}
         onAddProduct={() => openAddProduct()}
+        onSyncNow={handleQuickSync}
         onViewPayments={isAdmin ? () => navigate('/payment-history') : undefined}
         onViewStock={() => navigate('/stock')}
         onViewCustomers={() => navigate('/customers')}
         onViewProducts={() => navigate('/products')}
+        onOpenSyncOptions={() => setSyncSheetOpen(true)}
         onExport={() => openExport()}
       />
 
       <MobileRecentActivity isOnline={isOnline} isAdmin={isAdmin} onNavigate={navigate} />
+
+      {syncSheetOpen && <MobileSyncOptionsSheet onClose={() => setSyncSheetOpen(false)} />}
     </div>
   );
 }

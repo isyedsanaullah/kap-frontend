@@ -412,6 +412,18 @@ export const OfflineProvider = ({ children }) => {
           range: activeRange,
           since: syncedAt,
         });
+        if (
+          Array.isArray(status?.availableRanges) &&
+          status.availableRanges.length > 0 &&
+          !status.availableRanges.includes(activeRange)
+        ) {
+          setDownloadRangeState('all');
+          try {
+            localStorage.setItem(RANGE_KEY, 'all');
+          } catch {
+            // ignore storage quota errors
+          }
+        }
         setSyncEstimate(status);
         return status;
       } catch {
@@ -956,6 +968,21 @@ export const OfflineProvider = ({ children }) => {
   const pendingCount = drafts.filter((d) => d.status === 'pending').length;
   const failedCount = drafts.filter((d) => d.status === 'failed').length;
 
+  const availableRanges =
+    Array.isArray(syncEstimate?.availableRanges) && syncEstimate.availableRanges.length > 0
+      ? syncEstimate.availableRanges
+      : ['1y', '2y', 'all'];
+
+  const isAllDownloaded = Boolean(
+    lastSyncedAt &&
+      syncEstimate?.counts &&
+      (localStats?.counts?.products || 0) >= (syncEstimate.counts.products || 0) &&
+      (localStats?.counts?.customers || 0) >= (syncEstimate.counts.customers || 0) &&
+      (localStats?.counts?.sales || 0) >= (syncEstimate.counts.sales || 0) &&
+      (localStats?.counts?.payments || 0) >= (syncEstimate.counts.payments || 0) &&
+      Number(syncEstimate?.newCounts?.total || 0) === 0
+  );
+
   const fmtSyncTime = (iso) => {
     if (!iso) return null;
     const d = new Date(iso);
@@ -985,6 +1012,8 @@ export const OfflineProvider = ({ children }) => {
         syncStageLabel,
         downloadRange,
         setDownloadRange,
+        availableRanges,
+        isAllDownloaded,
         syncEstimate,
         estimateLoading,
         localStats,

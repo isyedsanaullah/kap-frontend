@@ -24,6 +24,8 @@ export default function OfflineStorageSection() {
     isOnline,
     downloadRange,
     setDownloadRange,
+    availableRanges = ['1y', '2y', 'all'],
+    isAllDownloaded = false,
     syncEstimate,
     estimateLoading,
     localStats,
@@ -100,20 +102,30 @@ export default function OfflineStorageSection() {
               Products, customers, and profile photo always download in full.
             </p>
           </div>
-          <SegmentedControl
-            value={downloadRange}
-            onChange={(val) => setDownloadRange(val)}
-            items={RANGE_OPTIONS}
-          />
+          {(() => {
+            const visibleRanges = RANGE_OPTIONS.filter((opt) => availableRanges.includes(opt.id));
+            if (visibleRanges.length <= 1) return null;
+            return (
+              <SegmentedControl
+                value={downloadRange}
+                onChange={(val) => setDownloadRange(val)}
+                items={visibleRanges}
+              />
+            );
+          })()}
         </div>
 
         <div className="p-4 rounded-2xl bg-b-depth2 border border-s-subtle flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div className="space-y-1.5 min-w-0">
             <p className="text-caption font-semibold uppercase tracking-wider text-t-tertiary">
-              Data able to download
+              {isAllDownloaded && !activeBusy ? 'Offline Status' : 'Data able to download'}
             </p>
             {estimateLoading && !syncEstimate ? (
               <div className="h-7 w-32 rounded-lg bg-b-surface2 animate-pulse" />
+            ) : isAllDownloaded && !activeBusy ? (
+              <p className="text-h5 font-bold text-[#0f6b4f] dark:text-[#6ee7b7]">
+                All Downloaded
+              </p>
             ) : (
               <p className="text-h5 font-bold text-t-primary tabular-nums">
                 {syncEstimate ? formatBytes(syncEstimate.estimatedBytes) : 'Connect to estimate'}
@@ -132,14 +144,14 @@ export default function OfflineStorageSection() {
 
           <Button
             type="button"
-            variant="primary"
-            icon={Download04Icon}
+            variant={isAllDownloaded && !activeBusy ? 'success' : 'primary'}
+            icon={isAllDownloaded && !activeBusy ? CheckmarkCircle02Icon : Download04Icon}
             loading={downloading}
-            disabled={!isOnline || activeBusy}
+            disabled={!isOnline || activeBusy || isAllDownloaded}
             onClick={handleDownloadNow}
             className="shrink-0"
           >
-            {downloading ? `Downloading ${pct}%` : 'Download Now'}
+            {downloading ? `Downloading ${pct}%` : isAllDownloaded ? 'All Downloaded' : 'Download Now'}
           </Button>
         </div>
 

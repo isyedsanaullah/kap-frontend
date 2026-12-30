@@ -6,7 +6,7 @@ import { HugeIcon } from '../../components/icons/HugeIcon';
  */
 export default function MobileSearchBar({ query, onChange, onClear, inputRef }) {
   return (
-    <div className="sticky top-0 z-20 -mx-3 px-3 pt-2 pb-3 bg-b-surface1/95 backdrop-blur-md">
+    <div className="sticky top-0 z-20 -mx-3 px-3 pt-2 pb-3 bg-b-surface1/45 backdrop-blur-xl">
       <div className="kf-field ksearch bg-b-surface2">
         <HugeIcon icon={Search01Icon} size={19} className="shrink-0 text-t-secondary" />
         <input

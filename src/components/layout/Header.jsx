@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Add01Icon,
   ArrowLeft01Icon,
@@ -60,11 +60,21 @@ export default function Header({
     syncAll,
     downloadAll,
     checkAndSyncNewData,
+    fetchSyncEstimate,
   } = useOffline();
   const headerConfig = useHeaderConfig();
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [failedAvatarUrl, setFailedAvatarUrl] = useState(null);
+  const [manualChecking, setManualChecking] = useState(false);
+  const [showBigTick, setShowBigTick] = useState(false);
+  const tickTimerRef = useRef(null);
   const showAvatarImg = Boolean(avatarUrl) && failedAvatarUrl !== avatarUrl;
+
+  useEffect(() => {
+    return () => {
+      if (tickTimerRef.current) window.clearTimeout(tickTimerRef.current);
+    };
+  }, []);
 
   const effectiveOnline = isOnline && offlineOnline;
   const draftCount = draftPending + draftFailed;
@@ -75,18 +85,41 @@ export default function Header({
       pop.error('Offline');
       return;
     }
-    if (draftCount > 0) {
-      const res = await syncAll();
-      if (res?.okCount > 0 && res?.failCount === 0) {
-        pop.added(`${res.okCount} synced`);
-      } else if (res?.failCount > 0) {
-        pop.error(`${res.failCount} failed`);
+    if (manualChecking || combinedSyncing) return;
+
+    const startMs = Date.now();
+    setManualChecking(true);
+    setShowBigTick(false);
+    if (tickTimerRef.current) window.clearTimeout(tickTimerRef.current);
+
+    let hadFailure = false;
+    try {
+      if (draftCount > 0) {
+        const res = await syncAll();
+        if (res?.failCount > 0) {
+          hadFailure = true;
+          pop.error(`${res.failCount} failed`);
+        }
+      } else {
+        await checkAndSyncNewData({ silent: false });
+        await fetchSyncEstimate?.();
       }
+    } catch {
+      hadFailure = true;
+    } finally {
+      const elapsed = Date.now() - startMs;
+      if (elapsed < 550) {
+        await new Promise((resolve) => setTimeout(resolve, 550 - elapsed));
+      }
+      setManualChecking(false);
       window.dispatchEvent(new CustomEvent('kap-mobile-refresh'));
-      return;
+      if (!hadFailure) {
+        setShowBigTick(true);
+        tickTimerRef.current = window.setTimeout(() => {
+          setShowBigTick(false);
+        }, 1250);
+      }
     }
-    const res = await checkAndSyncNewData({ silent: false });
-    pop.info(res?.synced ? 'Synced' : 'Up to date');
   };
 
   const initials = user?.name
@@ -164,7 +197,9 @@ export default function Header({
 
   return (
     <header
-      className={`lg:fixed lg:top-0 lg:right-0 lg:left-0 relative z-20 bg-b-surface1/95 backdrop-blur-md transition-[left,background-color] duration-250 ease-out ${
+      className={`lg:fixed lg:top-0 lg:right-0 lg:left-0 relative z-20 transition-[left,background-color] duration-250 ease-out ${
+        isMobile ? 'bg-transparent' : 'bg-b-surface1/95 backdrop-blur-md'
+      } ${
         sidebarCompact ? 'xl:left-22' : 'xl:left-85 max-4xl:xl:left-70 max-3xl:xl:left-60'
       }`}
     >
@@ -198,7 +233,9 @@ export default function Header({
               onClick={handleBack}
               aria-label="Go back"
               title="Go back"
-              className="flex items-center justify-center size-10 rounded-full bg-b-surface2 border border-s-subtle text-t-secondary hover:text-t-primary hover:border-s-highlight shadow-widget transition-colors shrink-0 cursor-pointer"
+              className={`flex items-center justify-center size-10 rounded-full border border-s-subtle text-t-secondary hover:text-t-primary hover:border-s-highlight shadow-widget transition-colors shrink-0 cursor-pointer ${
+                isMobile ? 'bg-b-surface2/60 backdrop-blur-md' : 'bg-b-surface2'
+              }`}
             >
               <HugeIcon icon={ArrowLeft01Icon} size={17} />
             </button>
@@ -232,6 +269,8 @@ export default function Header({
             <SyncStatusPill
               isOnline={isMobile ? effectiveOnline : isOnline}
               isSyncing={combinedSyncing}
+              isChecking={isMobile && manualChecking}
+              showBigTick={isMobile && showBigTick}
               lastSyncedAt={lastSyncedAt}
               pendingCount={isMobile ? draftCount || pendingCount : pendingCount}
               needsSync={isMobile && draftCount > 0}
@@ -269,7 +308,7 @@ export default function Header({
                 }}
                 aria-label="Settings and devices"
                 title="Settings & Devices"
-                className="kprof-gear-btn size-11 grid place-items-center bg-b-surface2 text-t-primary cursor-pointer"
+                className="kprof-gear-btn size-11 grid place-items-center bg-b-surface2/60 backdrop-blur-md text-t-primary cursor-pointer"
               >
                 <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
                   <rect
@@ -306,7 +345,7 @@ export default function Header({
                   disabled={Boolean(headerConfig?.refreshing)}
                   aria-label="Refresh settings"
                   title="Refresh"
-                  className="kprof-gear-btn size-11 grid place-items-center bg-b-surface2 text-t-primary cursor-pointer disabled:opacity-55"
+                  className="kprof-gear-btn size-11 grid place-items-center bg-b-surface2/60 backdrop-blur-md text-t-primary cursor-pointer disabled:opacity-55"
                 >
                   <svg
                     viewBox="0 0 24 24"
@@ -341,7 +380,7 @@ export default function Header({
                   disabled={downloading || !effectiveOnline}
                   aria-label="Download offline data"
                   title="Download Offline Data"
-                  className="kprof-gear-btn size-11 grid place-items-center bg-b-surface2 text-t-primary cursor-pointer disabled:opacity-45"
+                  className="kprof-gear-btn size-11 grid place-items-center bg-b-surface2/60 backdrop-blur-md text-t-primary cursor-pointer disabled:opacity-45"
                 >
                   <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
                     <path
@@ -372,7 +411,7 @@ export default function Header({
                     disabled={Boolean(headerConfig?.refreshing)}
                     aria-label="Refresh drafts"
                     title="Refresh"
-                    className="kprof-gear-btn size-11 grid place-items-center bg-b-surface2 text-t-primary cursor-pointer disabled:opacity-55"
+                    className="kprof-gear-btn size-11 grid place-items-center bg-b-surface2/60 backdrop-blur-md text-t-primary cursor-pointer disabled:opacity-55"
                   >
                     <svg
                       viewBox="0 0 24 24"

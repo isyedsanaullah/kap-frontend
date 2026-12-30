@@ -13,18 +13,22 @@ const PATHS = {
   check: 'M5 13l4 4L19 7',
   checks: 'M2 13l4 4L16 7M12 16l1 1L23 7',
   refresh: 'M20 12a8 8 0 1 1-2.5-5.8M20 3v5h-5',
+  action: 'M12 3l7 3v5c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z',
+  shield: 'M12 3l7 3v5c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3zM9 12l2 2 4-4',
+  logoutAll: 'M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M9 12h10',
+  close: 'M6 6l12 12M18 6L6 18',
 };
 
-export default function MobileNotificationIcons({ name, size = 20, className = '' }) {
+export default function MobileNotificationIcons({ name, size = 18, className = '' }) {
   return (
     <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" className={className}>
       <path
         className="kni-draw"
         pathLength="1"
-        d={PATHS[name] || PATHS.gear}
+        d={PATHS[name] || PATHS.action}
         fill="none"
         stroke="currentColor"
-        strokeWidth="2.2"
+        strokeWidth="2.1"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
