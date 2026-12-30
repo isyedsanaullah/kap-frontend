@@ -12,6 +12,7 @@ import useIsMobile from '../../hooks/useIsMobile';
 import service from '../../api/service';
 import Sidebar from './Sidebar';
 import Header from './Header';
+import MobilePullToRefresh from './MobilePullToRefresh';
 import ContentArea from './ContentArea';
 import { DashboardFooter } from './Footers';
 import MobileBottomBar from './MobileBottomBar';
@@ -376,6 +377,8 @@ export default function AppShell() {
             onToggleProfile={() => handleToggleProfile('top')}
             onNavigate={navigate}
           />
+
+          {isMobile && <MobilePullToRefresh />}
 
           <div className="relative z-[1] lg:pt-22 pt-0 pb-8 max-md:pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))]">
             <main className="center-with-sidebar pt-2 max-md:pt-1">
