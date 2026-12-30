@@ -6,6 +6,7 @@ import api, {
   clearAccessToken,
   registerLogoutHandler,
 } from "../api/api";
+import { resetLocalDBConnection } from "../db/localDB";
 
 const AuthContext = createContext();
 
@@ -72,6 +73,11 @@ export const AuthProvider = ({ children }) => {
     setUser(null);
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(USER_KEY);
+    resetLocalDBConnection();
+    if (typeof caches !== "undefined") {
+      caches.delete("kap-api-v1").catch(() => {});
+    }
+    window.dispatchEvent(new CustomEvent("kap-auth-changed", { detail: { action: "logout" } }));
     if (timerRef.current) {
       clearInterval(timerRef.current);
       timerRef.current = null;
@@ -195,6 +201,11 @@ export const AuthProvider = ({ children }) => {
     setUser(userObj);
     localStorage.setItem(TOKEN_KEY, token);
     localStorage.setItem(USER_KEY,  JSON.stringify(userObj));
+    resetLocalDBConnection();
+    if (typeof caches !== "undefined") {
+      caches.delete("kap-api-v1").catch(() => {});
+    }
+    window.dispatchEvent(new CustomEvent("kap-auth-changed", { detail: { action: "login" } }));
     startSessionCutoffChecker();
   };
 

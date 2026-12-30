@@ -1,15 +1,56 @@
 // src/db/localDB.js
 // IndexedDB wrapper for offline caching and draft queue
 
-const DB_NAME    = 'kap_offline';
+const DEFAULT_DB_NAME = 'kap_offline';
 const DB_VERSION = 2;
 
 let _db = null;
+let _dbName = null;
+
+export function getActiveShopTid() {
+  try {
+    const token = localStorage.getItem('kap_token');
+    if (!token) return 'kap';
+    const parts = token.split('.');
+    if (parts.length < 2) return 'kap';
+    const b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = b64.padEnd(Math.ceil(b64.length / 4) * 4, '=');
+    const payload = JSON.parse(atob(padded));
+    const tid = String(payload?.tid || '').trim().toLowerCase();
+    return tid || 'kap';
+  } catch {
+    return 'kap';
+  }
+}
+
+export function getCurrentDbName() {
+  const tid = getActiveShopTid();
+  return tid === 'kap' ? DEFAULT_DB_NAME : `${DEFAULT_DB_NAME}_${tid}`;
+}
+
+export function getShopStorageKey(baseKey) {
+  const tid = getActiveShopTid();
+  return tid === 'kap' ? baseKey : `${baseKey}_${tid}`;
+}
+
+export function resetLocalDBConnection() {
+  try {
+    _db?.close();
+  } catch {
+    // ignore close errors
+  }
+  _db = null;
+  _dbName = null;
+}
 
 function openDB() {
+  const targetName = getCurrentDbName();
   return new Promise((resolve, reject) => {
-    if (_db) return resolve(_db);
-    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    if (_db && _dbName === targetName) return resolve(_db);
+    if (_db && _dbName !== targetName) {
+      resetLocalDBConnection();
+    }
+    const req = indexedDB.open(targetName, DB_VERSION);
 
     req.onupgradeneeded = (e) => {
       const db = e.target.result;
@@ -29,9 +70,9 @@ function openDB() {
 
     req.onsuccess = (e) => {
       _db = e.target.result;
+      _dbName = targetName;
       _db.onversionchange = () => {
-        _db?.close();
-        _db = null;
+        resetLocalDBConnection();
       };
       resolve(_db);
     };

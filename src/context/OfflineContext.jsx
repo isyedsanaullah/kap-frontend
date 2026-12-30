@@ -27,6 +27,7 @@ import {
   getMeta,
   setMeta,
   getLocalStorageStats,
+  getShopStorageKey,
   purgeOrphanDraftRecords,
 } from '../db/localDB';
 import service from '../api/service';
@@ -75,7 +76,7 @@ const DRAFT_PRIORITY = {
 
 function readInitialRange() {
   try {
-    const saved = localStorage.getItem(RANGE_KEY);
+    const saved = localStorage.getItem(getShopStorageKey(RANGE_KEY));
     return VALID_RANGES.has(saved) ? saved : '1y';
   } catch {
     return '1y';
@@ -361,7 +362,7 @@ export const OfflineProvider = ({ children }) => {
     estimatedBytes: 0,
   });
   const [lastSyncedAt, setLastSyncedAt] = useState(
-    () => localStorage.getItem(LAST_SYNC_KEY) || null
+    () => localStorage.getItem(getShopStorageKey(LAST_SYNC_KEY)) || null
   );
 
   const autoRefreshTimer = useRef(null);
@@ -407,7 +408,7 @@ export const OfflineProvider = ({ children }) => {
 
       setEstimateLoading(true);
       try {
-        const syncedAt = localStorage.getItem(LAST_SYNC_KEY) || undefined;
+        const syncedAt = localStorage.getItem(getShopStorageKey(LAST_SYNC_KEY)) || undefined;
         const status = await service.getSyncStatus({
           range: activeRange,
           since: syncedAt,
@@ -419,7 +420,7 @@ export const OfflineProvider = ({ children }) => {
         ) {
           setDownloadRangeState('all');
           try {
-            localStorage.setItem(RANGE_KEY, 'all');
+            localStorage.setItem(getShopStorageKey(RANGE_KEY), 'all');
           } catch {
             // ignore storage quota errors
           }
@@ -440,7 +441,7 @@ export const OfflineProvider = ({ children }) => {
       const normalized = VALID_RANGES.has(nextRange) ? nextRange : '1y';
       setDownloadRangeState(normalized);
       try {
-        localStorage.setItem(RANGE_KEY, normalized);
+        localStorage.setItem(getShopStorageKey(RANGE_KEY), normalized);
       } catch {
         // ignore storage quota errors
       }
@@ -593,7 +594,7 @@ export const OfflineProvider = ({ children }) => {
         await purgeOrphanDraftRecords(activeTemps);
 
         const syncedAt = status?.serverTime || new Date().toISOString();
-        localStorage.setItem(LAST_SYNC_KEY, syncedAt);
+        localStorage.setItem(getShopStorageKey(LAST_SYNC_KEY), syncedAt);
         setLastSyncedAt(syncedAt);
         setSyncPercent(100);
         setSyncStageLabel('Offline ready');
@@ -654,7 +655,7 @@ export const OfflineProvider = ({ children }) => {
       try {
         const local = await getLocalStorageStats();
         setLocalStats(local);
-        const storedSyncAt = localStorage.getItem(LAST_SYNC_KEY) || null;
+        const storedSyncAt = localStorage.getItem(getShopStorageKey(LAST_SYNC_KEY)) || null;
         const needsBootstrap =
           !storedSyncAt || (local.counts.products === 0 && local.counts.customers === 0);
 
@@ -760,7 +761,7 @@ export const OfflineProvider = ({ children }) => {
         await purgeOrphanDraftRecords(activeTemps);
 
         const syncedAt = status?.serverTime || new Date().toISOString();
-        localStorage.setItem(LAST_SYNC_KEY, syncedAt);
+        localStorage.setItem(getShopStorageKey(LAST_SYNC_KEY), syncedAt);
         setLastSyncedAt(syncedAt);
         setSyncPercent(100);
         setSyncStageLabel('Synced');
@@ -835,6 +836,40 @@ export const OfflineProvider = ({ children }) => {
       if (autoRefreshTimer.current) clearInterval(autoRefreshTimer.current);
     };
   }, [loadDrafts, startAutoRefresh, checkAndSyncNewData]);
+
+  /* ── Re-scope offline cache state when user logs in / out ── */
+  useEffect(() => {
+    const onAuthChanged = (e) => {
+      const action = e?.detail?.action;
+      if (action === 'logout') {
+        if (autoRefreshTimer.current) {
+          clearInterval(autoRefreshTimer.current);
+          autoRefreshTimer.current = null;
+        }
+        setDrafts([]);
+        setLastSyncedAt(null);
+        setSyncEstimate(null);
+        setLocalStats({
+          counts: { products: 0, customers: 0, sales: 0, payments: 0 },
+          estimatedBytes: 0,
+        });
+        return;
+      }
+      if (action === 'login') {
+        setDownloadRangeState(readInitialRange());
+        setLastSyncedAt(localStorage.getItem(getShopStorageKey(LAST_SYNC_KEY)) || null);
+        setSyncEstimate(null);
+        loadDrafts();
+        refreshLocalStats();
+        if (navigator.onLine) {
+          startAutoRefresh();
+          checkAndSyncNewData({ silent: true });
+        }
+      }
+    };
+    window.addEventListener('kap-auth-changed', onAuthChanged);
+    return () => window.removeEventListener('kap-auth-changed', onAuthChanged);
+  }, [loadDrafts, refreshLocalStats, startAutoRefresh, checkAndSyncNewData]);
 
   /* ── Add a draft ─────────────────────────────────────────── */
   const addDraft = useCallback(
