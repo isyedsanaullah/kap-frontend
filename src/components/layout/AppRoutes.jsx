@@ -13,6 +13,8 @@ const MobileProfilePage = lazy(() => import('../../pages/mobile/MobileProfilePag
 const MobileSettingsPage = lazy(() => import('../../pages/mobile/MobileSettingsPage'));
 const MobileDraftsPage = lazy(() => import('../../pages/mobile/MobileDraftsPage'));
 const MobileSaleDetailPage = lazy(() => import('../../pages/mobile/MobileSaleDetailPage'));
+const MobileProductDetailPage = lazy(() => import('../../pages/mobile/MobileProductDetailPage'));
+const MobileCustomerDetailPage = lazy(() => import('../../pages/mobile/MobileCustomerDetailPage'));
 const MobileSalesPage = lazy(() => import('../../pages/mobile/MobileSalesPage'));
 const MobileCustomersPage = lazy(() => import('../../pages/mobile/MobileCustomersPage'));
 const MobileProductsPage = lazy(() => import('../../pages/mobile/MobileProductsPage'));
@@ -67,12 +69,12 @@ export default function AppRoutes({ homePath = '/dashboard', isMobile = false })
         {/* Products */}
         <Route path="/products" element={isMobile ? <MobileProductsPage /> : <Products />} />
         <Route path="/products/new" element={<ProductNew />} />
-        <Route path="/products/:id" element={<ProductDetail />} />
+        <Route path="/products/:id" element={isMobile ? <MobileProductDetailPage /> : <ProductDetail />} />
         <Route path="/products/:id/edit" element={<ProductEdit />} />
 
         {/* Customers */}
         <Route path="/customers" element={isMobile ? <MobileCustomersPage /> : <Customers />} />
-        <Route path="/customers/:id" element={<CustomerDetail />} />
+        <Route path="/customers/:id" element={isMobile ? <MobileCustomerDetailPage /> : <CustomerDetail />} />
         <Route path="/customers/:id/edit" element={<CustomerEdit />} />
 
         {/* Sales */}

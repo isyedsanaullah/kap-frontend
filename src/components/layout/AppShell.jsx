@@ -88,8 +88,9 @@ export default function AppShell() {
   const isMobileDrafts = isMobile && location.pathname === '/drafts';
   const isMobileSaleDetail =
     isMobile &&
-    /^\/sales\/[^/]+$/.test(location.pathname) &&
-    location.pathname !== '/sales/new';
+    ((/^\/sales\/[^/]+$/.test(location.pathname) && location.pathname !== '/sales/new') ||
+      (/^\/products\/[^/]+$/.test(location.pathname) && location.pathname !== '/products/new') ||
+      /^\/customers\/[^/]+$/.test(location.pathname));
   const pageTitle = getPageTitle(location.pathname);
 
   useEffect(() => {
