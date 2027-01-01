@@ -22,7 +22,7 @@ function RootRoute() {
   const { user, loading } = useAuth();
 
   if (loading) {
-    return <FullPageLoader text={BRAND_MODE === "generic" ? "Loading..." : "Loading KAP..."} />;
+    return <FullPageLoader text="Loading..." />;
   }
 
   if (user) {

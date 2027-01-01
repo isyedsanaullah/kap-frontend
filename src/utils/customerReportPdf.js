@@ -36,8 +36,12 @@ export const FILTER_LABELS = {
   custom: 'Custom Range',
 };
 
-const DEFAULT_LOGO_URL =
-  'https://res.cloudinary.com/dm1dxc98q/image/upload/v1767645526/company/logo.png';
+function detectImageFormat(dataUrl) {
+  if (!dataUrl || typeof dataUrl !== 'string') return 'PNG';
+  if (dataUrl.startsWith('data:image/jpeg') || dataUrl.startsWith('data:image/jpg')) return 'JPEG';
+  if (dataUrl.startsWith('data:image/webp')) return 'WEBP';
+  return 'PNG';
+}
 
 /**
  * Convert remote or local image URL to base64 data URL for jsPDF addImage.
@@ -45,16 +49,19 @@ const DEFAULT_LOGO_URL =
  */
 async function loadLogoData(url) {
   if (!url) return null;
+  if (url.startsWith('data:')) return { dataUrl: url, format: detectImageFormat(url) };
   try {
     const res = await fetch(url, { mode: 'cors' });
     if (!res.ok) return null;
     const blob = await res.blob();
-    return await new Promise((resolve) => {
+    const dataUrl = await new Promise((resolve) => {
       const reader = new FileReader();
       reader.onloadend = () => resolve(reader.result);
       reader.onerror = () => resolve(null);
       reader.readAsDataURL(blob);
     });
+    if (!dataUrl) return null;
+    return { dataUrl, format: detectImageFormat(dataUrl) };
   } catch (err) {
     console.warn('Logo could not be loaded into PDF:', err);
     return null;
@@ -78,8 +85,8 @@ export async function buildCustomerReportPdfDoc(reportData, opts = {}) {
   const { lastN, startDate, endDate } = opts;
 
   // Attempt to load company logo
-  const logoUrl = company?.logo || DEFAULT_LOGO_URL;
-  const logoData = await loadLogoData(logoUrl);
+  const logoUrl = company?.logo || company?.logoDataUrl || '';
+  const logoAsset = await loadLogoData(logoUrl);
 
   const doc = new jsPDF({
     orientation: 'portrait',
@@ -92,11 +99,11 @@ export async function buildCustomerReportPdfDoc(reportData, opts = {}) {
   const margin = 40;
   const contentWidth = pageWidth - margin * 2;
 
-  const shopName = company?.shopName || 'Karachi Auto Parts';
-  const address = company?.address || 'Main Auto Market, Plaza Square, Karachi';
-  const email = company?.email || 'info@karachiautoparts.pk';
-  const phone = company?.phone || '+92 300 0000000';
-  const tagline = company?.businessDescription || 'Auto Parts Importer & Wholesale Dealer';
+  const shopName = company?.shopName || 'Shop';
+  const address = company?.address || '';
+  const email = company?.email || '';
+  const phone = company?.phone || '';
+  const tagline = company?.businessDescription || '';
 
   let y = 38;
 
@@ -104,9 +111,9 @@ export async function buildCustomerReportPdfDoc(reportData, opts = {}) {
   const logoSize = 48;
   let textStartX = margin;
 
-  if (logoData) {
+  if (logoAsset?.dataUrl) {
     try {
-      doc.addImage(logoData, 'PNG', margin, y, logoSize, logoSize);
+      doc.addImage(logoAsset.dataUrl, logoAsset.format, margin, y, logoSize, logoSize);
       textStartX = margin + logoSize + 12;
     } catch {
       // If addImage fails for format reason, keep textStartX

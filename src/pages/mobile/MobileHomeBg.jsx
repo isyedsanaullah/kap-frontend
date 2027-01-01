@@ -52,7 +52,7 @@ export default function MobileHomeBg({ gradients = DEFAULT_GRADIENTS }) {
             stroke={`url(#mbg-grad-${idx})`}
             style={{
               strokeWidth: 'var(--mbg-stroke-width, 24)',
-              strokeOpacity: 'var(--mbg-line-opacity, 0.78)',
+              strokeOpacity: 'var(--mbg-line-opacity, 0.38)',
             }}
             strokeLinecap="round"
             strokeLinejoin="round"

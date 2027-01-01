@@ -12,6 +12,7 @@ import {
   WhatsappIcon,
 } from '@hugeicons/core-free-icons';
 import service from '../api/service';
+import { getMeta } from '../db/localDB';
 import ContentArea from '../components/layout/ContentArea';
 import { usePageHeader } from '../context/headerContext';
 import { Button, Card, Label, Select } from '../components/ui';
@@ -34,12 +35,12 @@ const urgency = (lastDueDate) => {
   return { label: `Due in ${diff}d`, variant: 'blue', days: diff, group: 'upcoming' };
 };
 
-const toWhatsAppUrl = (phone, name, dueAmt) => {
+const toWhatsAppUrl = (phone, name, dueAmt, shopLabel = 'our shop') => {
   const digits = String(phone || '').replace(/[^0-9]/g, '');
   if (!digits) return null;
   const intl = digits.startsWith('0') ? `92${digits.slice(1)}` : digits;
   const msg = encodeURIComponent(
-    `Assalam-o-Alaikum ${name || ''}, a friendly reminder that PKR ${fmt(dueAmt)} is due on your KAP account. Thank you.`
+    `Assalam-o-Alaikum ${name || ''}, a friendly reminder that PKR ${fmt(dueAmt)} is due on your ${shopLabel} account. Thank you.`
   );
   return `https://wa.me/${intl}?text=${msg}`;
 };
@@ -47,6 +48,7 @@ const toWhatsAppUrl = (phone, name, dueAmt) => {
 export default function DueReminders() {
   const navigate = useNavigate();
   const [sales, setSales] = useState([]);
+  const [company, setCompany] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [search, setSearch] = useState('');
@@ -56,11 +58,24 @@ export default function DueReminders() {
   const load = useCallback(async () => {
     try {
       setLoading(true);
-      const res = await service.getSales();
-      const list = Array.isArray(res) ? res : Array.isArray(res?.sales) ? res.sales : [];
-      setSales(list.filter((s) => Number(s.totalAmount) - Number(s.paidAmount) > 0));
+      const cachedComp = await getMeta('company_profile').catch(() => null);
+      if (cachedComp) setCompany((prev) => prev || cachedComp);
+      const [salesRes, compRes] = await Promise.allSettled([
+        service.getSales(),
+        navigator.onLine ? service.getCompany?.() : Promise.resolve(null),
+      ]);
+      if (salesRes.status === 'fulfilled') {
+        const res = salesRes.value;
+        const list = Array.isArray(res) ? res : Array.isArray(res?.sales) ? res.sales : [];
+        setSales(list.filter((s) => Number(s.totalAmount) - Number(s.paidAmount) > 0));
+      } else {
+        throw salesRes.reason;
+      }
+      if (compRes.status === 'fulfilled' && compRes.value) {
+        setCompany(compRes.value);
+      }
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to load due reminders');
+      setError(err?.response?.data?.message || 'Failed to load due reminders');
     } finally {
       setLoading(false);
     }
@@ -185,7 +200,8 @@ export default function DueReminders() {
       render: (sale) => {
         const due = Number(sale.totalAmount) - Number(sale.paidAmount);
         const phone = sale.customer?.phone;
-        const waUrl = toWhatsAppUrl(phone, sale.customer?.name, due);
+        const shopLabel = company?.shortcut?.trim() || company?.shopName?.trim() || 'our shop';
+        const waUrl = toWhatsAppUrl(phone, sale.customer?.name, due, shopLabel);
         return (
           <div className="inline-flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
             {phone && (

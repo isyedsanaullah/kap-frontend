@@ -46,7 +46,7 @@ export default function ProfileOverviewSection({
     { label: 'Account Role', value: user?.role ? user.role.toUpperCase() : '—' },
     { label: 'Account Status', value: user?.isActive !== false ? 'Active' : 'Inactive' },
     { label: 'Member Since', value: fmtDate(user?.createdAt) },
-    { label: 'Company Name', value: company?.shopName ? `${company.shopName} (${company.shortcut || 'KAP'})` : '—' },
+    { label: 'Company Name', value: company?.shopName ? (company.shortcut ? `${company.shopName} (${company.shortcut})` : company.shopName) : '—' },
     { label: 'Owner Name', value: company?.ownerName || '—' },
     { label: 'Business Phone', value: company?.phone || '—' },
     { label: 'Business Email', value: company?.email || '—' },

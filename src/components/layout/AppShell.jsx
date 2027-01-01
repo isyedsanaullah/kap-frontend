@@ -97,6 +97,7 @@ export default function AppShell() {
 
   useEffect(() => {
     let active = true;
+    setCompany(null);
     const fetchCompany = async () => {
       const cached = await getMeta('company_profile').catch(() => null);
       if (active && cached) setCompany((prev) => prev || cached);
@@ -117,7 +118,22 @@ export default function AppShell() {
       active = false;
       window.removeEventListener('company-updated', fetchCompany);
     };
-  }, []);
+  }, [user?.id, user?.email]);
+
+  useEffect(() => {
+    const shortcut = company?.shortcut?.trim();
+    const shopName = company?.shopName?.trim();
+    if (shortcut && shopName) {
+      document.title = `${shortcut} · ${shopName}`;
+    } else if (shopName || shortcut) {
+      document.title = shopName || shortcut;
+    }
+  }, [company?.shortcut, company?.shopName]);
+
+  const footerAppName =
+    company?.shortcut?.trim() && company?.shopName?.trim()
+      ? `${company.shortcut.trim()} · ${company.shopName.trim()}`
+      : company?.shopName?.trim() || company?.shortcut?.trim() || 'Shop';
 
   const fetchUnread = useCallback(async () => {
     if (!isOnline) return;
@@ -371,6 +387,7 @@ export default function AppShell() {
             isMobileSaleDetail={isMobileSaleDetail}
             homePath={effectiveHomePath}
             user={user}
+            company={company}
             avatarUrl={avatarUrl}
             searchRoutes={searchRoutes}
             sidebarCompact={compact}
@@ -392,7 +409,13 @@ export default function AppShell() {
                 <RouteErrorBoundary>
                   <AppRoutes homePath={effectiveHomePath} isMobile={isMobile} />
                 </RouteErrorBoundary>
-                {!isMobile && <DashboardFooter isOnline={isOnline} version={`v${currentVersion}`} />}
+                {!isMobile && (
+                  <DashboardFooter
+                    appName={footerAppName}
+                    isOnline={isOnline}
+                    version={`v${currentVersion}`}
+                  />
+                )}
               </ContentArea>
             </main>
           </div>

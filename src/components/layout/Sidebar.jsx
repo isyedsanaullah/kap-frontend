@@ -125,8 +125,17 @@ const Sidebar = memo(function Sidebar({
   };
 
   const portalRoot = typeof document !== 'undefined' ? getAppPortalRoot() : null;
-  const shopName = company?.shopName || 'Karachi Auto Parts';
-  const shortcut = company?.shortcut || 'KAP';
+  const shopName = company?.shopName?.trim() || 'Shop';
+  const shortcut =
+    company?.shortcut?.trim() ||
+    shopName
+      .split(/\s+/)
+      .map((w) => w[0])
+      .join('')
+      .slice(0, 3)
+      .toUpperCase() ||
+    'SH';
+  const logoUrl = company?.logo || company?.logoDataUrl || '';
 
   return (
     <aside
@@ -147,10 +156,10 @@ const Sidebar = memo(function Sidebar({
         >
           <span
             className="flex items-center justify-center size-10 rounded-2xl text-white font-bold text-sm shadow-widget shrink-0 overflow-hidden"
-            style={{ background: company?.logo ? 'var(--backgrounds-surface2)' : 'var(--accent, var(--primary-01))' }}
+            style={{ background: logoUrl ? 'var(--backgrounds-surface2)' : 'var(--accent, var(--primary-01))' }}
           >
-            {company?.logo ? (
-              <img src={company.logo} alt={shortcut} className="w-full h-full object-contain p-1" />
+            {logoUrl ? (
+              <img src={logoUrl} alt={shortcut} className="w-full h-full object-contain p-1" />
             ) : (
               shortcut.slice(0, 3)
             )}
@@ -158,10 +167,7 @@ const Sidebar = memo(function Sidebar({
           {!isCompactDesktop && (
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="text-h6 font-bold tracking-tight text-t-primary">{shortcut}</span>
-                <span className="px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-[var(--accent-soft)] text-[var(--accent-text)]">
-                  PARTS
-                </span>
+                <span className="text-h6 font-bold tracking-tight text-t-primary truncate">{shortcut}</span>
               </div>
               <p className="text-[11px] text-t-secondary truncate max-w-44">{shopName}</p>
             </div>
@@ -340,7 +346,7 @@ const Sidebar = memo(function Sidebar({
         })}
       </nav>
 
-      <SidebarFooter compact={isCompactDesktop} isOnline={isOnline} pendingCount={pendingCount} version={version} />
+      <SidebarFooter compact={isCompactDesktop} isOnline={isOnline} pendingCount={pendingCount} version={version} brandLabel={shortcut} />
 
       {isCompactDesktop &&
         tooltip &&

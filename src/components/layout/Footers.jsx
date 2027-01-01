@@ -5,7 +5,7 @@ import { HugeIcon } from '../icons/HugeIcon';
  * DashboardFooter — Lightweight internal portal footer
  */
 export function DashboardFooter({
-  appName = 'KAP · Karachi Auto Parts',
+  appName = 'Shop',
   version = 'v2.9.0',
   isOnline = true,
 }) {
@@ -35,14 +35,16 @@ export function DashboardFooter({
  * PublicFooter — Core 2.0 Light Public Landing Footer wired to company profile
  */
 export function PublicFooter({
-  brandName = 'Karachi Auto Parts',
-  shortcut = 'KAP',
-  description = 'Reliable heavy machinery, hydraulic, engine, and undercarriage parts supplier.',
+  brandName = 'Shop',
+  shortcut = '',
+  logo = '',
+  description = 'Inventory, sales and customer management.',
   email = '',
   phone = '',
   location = '',
 }) {
   const year = new Date().getFullYear();
+  const badgeText = (shortcut || brandName || 'SH').trim().slice(0, 3).toUpperCase();
 
   return (
     <footer className="relative overflow-hidden bg-b-surface2 text-t-secondary border-t border-s-subtle">
@@ -54,9 +56,15 @@ export function PublicFooter({
         <div className="grid grid-cols-1 gap-10 border-b border-s-subtle pb-10 md:grid-cols-2 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-5">
             <div className="flex items-center gap-3">
-              <span className="flex items-center justify-center size-11 rounded-2xl bg-[#0B4D94] text-white font-bold shadow-widget">
-                {shortcut.slice(0, 3)}
-              </span>
+              {logo ? (
+                <span className="flex items-center justify-center size-11 rounded-2xl bg-b-depth2 border border-s-subtle p-1.5 shadow-widget overflow-hidden">
+                  <img src={logo} alt={`${brandName} logo`} className="size-full object-contain" />
+                </span>
+              ) : (
+                <span className="flex items-center justify-center size-11 rounded-2xl bg-[#0B4D94] text-white font-bold shadow-widget">
+                  {badgeText}
+                </span>
+              )}
               <span className="text-xl font-extrabold text-t-primary tracking-tight">{brandName}</span>
             </div>
             <p className="max-w-md text-sm leading-relaxed text-t-secondary">{description}</p>
@@ -104,7 +112,7 @@ export function PublicFooter({
               )}
               {!phone && !email && !location && (
                 <li className="rounded-2xl bg-b-depth2 border border-s-subtle p-3.5 text-xs text-t-tertiary">
-                  Karachi Auto Parts — Heavy Machinery &amp; Spare Parts Portal
+                  {brandName} — Inventory, Sales &amp; Customer Portal
                 </li>
               )}
             </ul>

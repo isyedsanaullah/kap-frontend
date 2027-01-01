@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import service from '../../api/service';
-import { getMeta, setMeta } from '../../db/localDB';
+import { getMeta } from '../../db/localDB';
+import { cacheCompanySnapshot } from '../../utils/offlineMedia';
 import { ConfirmIcon, IconActionButton } from './ActionIcons';
 import GlassSheet from './GlassSheet';
 import { pop } from './pop';
@@ -46,14 +47,33 @@ function EyeIcon({ shown }) {
   );
 }
 
-export function MobileEditProfileSheet({ user, onSaved, onClose }) {
+export function MobileEditProfileSheet({
+  user,
+  isAdmin = false,
+  avatarUrl = '',
+  savingAvatar = false,
+  onChoosePhoto,
+  onCropPhoto,
+  onRemovePhoto,
+  onSaved,
+  onClose,
+}) {
   const [name, setName] = useState(user?.name || '');
   const [email, setEmail] = useState(user?.email || '');
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState(null);
   const [err, setErr] = useState({});
   const [saving, setSaving] = useState(false);
 
   const nameRef = useRef(null);
   const emailRef = useRef(null);
+
+  const initials = (name || user?.name || user?.email || 'U')
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join('')
+    .toUpperCase();
+  const showAvatarImg = Boolean(avatarUrl) && failedAvatarUrl !== avatarUrl;
 
   const handleSave = async () => {
     const nextErr = {};
@@ -100,6 +120,67 @@ export function MobileEditProfileSheet({ user, onSaved, onClose }) {
       }
     >
       <div className="space-y-4">
+        {isAdmin ? (
+          <div className="kf-field bg-b-surface2 flex items-center gap-3.5">
+            <div className="size-16 shrink-0 rounded-full overflow-hidden bg-b-surface1 border border-s-subtle flex items-center justify-center">
+              {showAvatarImg ? (
+                <img
+                  src={avatarUrl}
+                  alt={name || 'Profile photo'}
+                  className="size-full object-cover"
+                  onError={() => setFailedAvatarUrl(avatarUrl)}
+                />
+              ) : (
+                <span className="text-[18px] font-extrabold text-t-primary">{initials}</span>
+              )}
+            </div>
+            <div className="min-w-0 flex-1 space-y-2">
+              <p className="text-caption font-bold uppercase tracking-wider text-t-secondary">
+                Profile Photo
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={savingAvatar || saving}
+                  onClick={() => {
+                    navigator.vibrate?.(6);
+                    onChoosePhoto?.();
+                  }}
+                  className="px-3 py-1.5 rounded-full text-[12px] font-extrabold text-white bg-[#3649a8] cursor-pointer disabled:opacity-55"
+                >
+                  {avatarUrl ? 'Change Photo' : 'Upload Photo'}
+                </button>
+                {avatarUrl ? (
+                  <>
+                    <button
+                      type="button"
+                      disabled={savingAvatar || saving}
+                      onClick={() => {
+                        navigator.vibrate?.(6);
+                        onCropPhoto?.();
+                      }}
+                      className="px-3 py-1.5 rounded-full text-[12px] font-extrabold text-t-primary bg-b-surface1 border border-s-subtle cursor-pointer disabled:opacity-55"
+                    >
+                      Crop
+                    </button>
+                    <button
+                      type="button"
+                      disabled={savingAvatar || saving}
+                      onClick={() => {
+                        navigator.vibrate?.(6);
+                        onRemovePhoto?.();
+                      }}
+                      className="px-3 py-1.5 rounded-full text-[12px] font-extrabold text-[#dc2626] bg-[#dc2626]/10 border border-[#dc2626]/25 cursor-pointer disabled:opacity-55"
+                    >
+                      {savingAvatar ? 'Removing...' : 'Remove'}
+                    </button>
+                  </>
+                ) : null}
+              </div>
+            </div>
+          </div>
+        ) : null}
+
         <div ref={nameRef} className={`kf-field bg-b-surface2 ${err.name ? 'kf-err' : ''}`}>
           <label htmlFor="ms-prof-name" className="block text-caption text-t-secondary">
             Full name
@@ -316,9 +397,62 @@ export function MobileEditShopSheet({ company, onSaved, onClose }) {
     address: company?.address || '',
     saleCustomerMode: company?.settings?.saleCustomerMode || 'fixed',
   });
+  const [logoFile, setLogoFile] = useState(null);
+  const [logoPreview, setLogoPreview] = useState('');
+  const [removeLogo, setRemoveLogo] = useState(false);
+  const [failedLogoUrl, setFailedLogoUrl] = useState(null);
   const [err, setErr] = useState('');
   const [saving, setSaving] = useState(false);
   const nameRef = useRef(null);
+  const logoInputRef = useRef(null);
+  const logoObjectUrlRef = useRef(null);
+
+  const revokeLogoUrl = () => {
+    if (logoObjectUrlRef.current) {
+      URL.revokeObjectURL(logoObjectUrlRef.current);
+      logoObjectUrlRef.current = null;
+    }
+  };
+
+  useEffect(() => () => revokeLogoUrl(), []);
+
+  const displayedLogo =
+    logoPreview || (!removeLogo ? company?.logo || company?.logoDataUrl || '' : '');
+  const showLogoImg = Boolean(displayedLogo) && failedLogoUrl !== displayedLogo;
+  const logoFallbackText = (form.shortcut || form.shopName || 'SH')
+    .trim()
+    .slice(0, 3)
+    .toUpperCase();
+
+  const handleLogoSelect = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      pop.error('Select a PNG, JPG, or WebP image');
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      pop.error('Max logo size is 8 MB');
+      return;
+    }
+    revokeLogoUrl();
+    const url = URL.createObjectURL(file);
+    logoObjectUrlRef.current = url;
+    setLogoFile(file);
+    setLogoPreview(url);
+    setRemoveLogo(false);
+    setFailedLogoUrl(null);
+  };
+
+  const handleRemoveLogo = () => {
+    navigator.vibrate?.(6);
+    revokeLogoUrl();
+    setLogoFile(null);
+    setLogoPreview('');
+    setRemoveLogo(true);
+    setFailedLogoUrl(null);
+  };
 
   const setKey = (k) => (e) => {
     setForm((p) => ({ ...p, [k]: e.target.value }));
@@ -333,24 +467,29 @@ export function MobileEditShopSheet({ company, onSaved, onClose }) {
     }
     setSaving(true);
     try {
-      const updated = await service.updateCompany({
-        ...form,
-        shopName: form.shopName.trim(),
-        shortcut: form.shortcut.trim(),
-        ownerName: form.ownerName.trim(),
-        saleCustomerMode: form.saleCustomerMode || 'fixed',
-      });
+      const fd = new FormData();
+      fd.append('shopName', form.shopName.trim());
+      fd.append('shortcut', form.shortcut.trim());
+      fd.append('ownerName', form.ownerName.trim());
+      fd.append('phone', form.phone || '');
+      fd.append('email', form.email || '');
+      fd.append('address', form.address || '');
+      fd.append('saleCustomerMode', form.saleCustomerMode || 'fixed');
+      if (logoFile) {
+        fd.append('logo', logoFile);
+      } else if (removeLogo) {
+        fd.append('removeLogo', 'true');
+      }
+      const updated = await service.updateCompany(fd);
       const existing = await getMeta('company_profile').catch(() => null);
-      await setMeta('company_profile', {
-        ...(existing || {}),
-        ...(updated || {}),
-      }).catch(() => {});
+      const enriched = await cacheCompanySnapshot(updated, existing);
       window.dispatchEvent(new Event('company-updated'));
-      pop.added('Shop updated');
-      onSaved?.(updated);
+      revokeLogoUrl();
+      pop.added('Company updated');
+      onSaved?.(enriched || updated);
       onClose?.();
     } catch (e) {
-      pop.error(e?.response?.data?.message || 'Failed to update shop');
+      pop.error(e?.response?.data?.message || 'Failed to update company');
     } finally {
       setSaving(false);
     }
@@ -374,12 +513,12 @@ export function MobileEditShopSheet({ company, onSaved, onClose }) {
 
   return (
     <GlassSheet
-      title="Shop Info"
+      title="Company Info"
       manageHistory={false}
       onClose={saving ? undefined : onClose}
       footer={
         <IconActionButton
-          label="Save shop info"
+          label="Save company info"
           variant="primary"
           icon={<ConfirmIcon />}
           loading={saving}
@@ -389,6 +528,60 @@ export function MobileEditShopSheet({ company, onSaved, onClose }) {
       }
     >
       <div className="space-y-4">
+        <div className="kf-field bg-b-surface2 flex items-center gap-3.5">
+          <input
+            ref={logoInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handleLogoSelect}
+            className="hidden"
+            aria-label="Choose company logo"
+          />
+          <div className="size-16 shrink-0 rounded-2xl overflow-hidden bg-b-surface1 border border-s-subtle flex items-center justify-center p-1.5">
+            {showLogoImg ? (
+              <img
+                src={displayedLogo}
+                alt={form.shortcut || form.shopName || 'Company logo'}
+                className="size-full object-contain"
+                onError={() => setFailedLogoUrl(displayedLogo)}
+              />
+            ) : (
+              <span className="text-[15px] font-extrabold text-t-primary">{logoFallbackText}</span>
+            )}
+          </div>
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <p className="text-caption font-bold uppercase tracking-wider text-t-secondary">
+              Company Logo
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={saving}
+                onClick={() => {
+                  navigator.vibrate?.(6);
+                  logoInputRef.current?.click();
+                }}
+                className="px-3 py-1.5 rounded-full text-[12px] font-extrabold text-white bg-[#713478] cursor-pointer disabled:opacity-55"
+              >
+                {displayedLogo ? 'Change Logo' : 'Upload Logo'}
+              </button>
+              {displayedLogo ? (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={handleRemoveLogo}
+                  className="px-3 py-1.5 rounded-full text-[12px] font-extrabold text-[#dc2626] bg-[#dc2626]/10 border border-[#dc2626]/25 cursor-pointer disabled:opacity-55"
+                >
+                  Remove
+                </button>
+              ) : null}
+            </div>
+            <p className="text-[11px] font-semibold text-t-tertiary">
+              Used on invoices, PDF exports &amp; header
+            </p>
+          </div>
+        </div>
+
         <div ref={nameRef} className={`kf-field bg-b-surface2 ${err ? 'kf-err' : ''}`}>
           <label htmlFor="ms-shop-name" className="block text-caption text-t-secondary">
             Shop name
@@ -399,7 +592,7 @@ export function MobileEditShopSheet({ company, onSaved, onClose }) {
             value={form.shopName}
             onFocus={() => scrollFieldIntoView(nameRef.current)}
             onChange={setKey('shopName')}
-            placeholder="Karachi Auto Parts"
+            placeholder="Shop name"
             className="mt-1 w-full bg-transparent text-[17px] font-bold text-t-primary placeholder:text-t-tertiary outline-none"
           />
         </div>
@@ -410,7 +603,7 @@ export function MobileEditShopSheet({ company, onSaved, onClose }) {
         ) : null}
 
         <div className="grid grid-cols-2 gap-3">
-          {field('ms-shop-short', 'Shortcut', 'shortcut', 'text', 'KAP')}
+          {field('ms-shop-short', 'Shortcut', 'shortcut', 'text', 'e.g. ABC')}
           {field('ms-shop-phone', 'Phone', 'phone', 'tel', '0300...')}
         </div>
 

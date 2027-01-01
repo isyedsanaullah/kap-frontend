@@ -4,7 +4,7 @@ import { HugeIcon } from '../icons/HugeIcon';
 /**
  * Sidebar Footer — Live online/offline state, pending offline drafts count, and release version badge.
  */
-export function SidebarFooter({ compact = false, isOnline = true, pendingCount = 0, version = null }) {
+export function SidebarFooter({ compact = false, isOnline = true, pendingCount = 0, version = null, brandLabel = 'Shop' }) {
   if (compact) {
     return (
       <div className="pt-3 mt-3 border-t border-s-subtle flex flex-col items-center gap-2 shrink-0">
@@ -30,7 +30,7 @@ export function SidebarFooter({ compact = false, isOnline = true, pendingCount =
   return (
     <div className="pt-4 mt-4 border-t border-s-subtle space-y-2.5 shrink-0">
       <div className="flex items-center justify-between gap-2 text-caption">
-        <span className="text-t-tertiary font-medium">© {new Date().getFullYear()} KAP</span>
+        <span className="text-t-tertiary font-medium">© {new Date().getFullYear()} {brandLabel}</span>
         {isOnline ? (
           <span className="inline-flex items-center gap-1.5 font-semibold text-[#1E7B3A] dark:text-[#3DBE63]">
             <span className="size-2 rounded-full bg-[#289A48] dark:bg-[#3DBE63] animate-pulse" />

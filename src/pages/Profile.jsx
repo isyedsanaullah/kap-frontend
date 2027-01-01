@@ -212,7 +212,9 @@ export default function Profile() {
       const fd = new FormData();
       fd.append('ownerImage', croppedFile);
       const updated = await service.updateCompany(fd);
-      applyCompanyState(updated);
+      const existing = await getMeta('company_profile').catch(() => null);
+      const enriched = await cacheCompanySnapshot(updated, existing);
+      applyCompanyState(enriched || updated);
       window.dispatchEvent(new Event('company-updated'));
       handleCloseCrop();
       toast.success('Profile picture updated!');
@@ -229,7 +231,9 @@ export default function Profile() {
       const fd = new FormData();
       fd.append('removeOwnerImage', 'true');
       const updated = await service.updateCompany(fd);
-      applyCompanyState(updated);
+      const existing = await getMeta('company_profile').catch(() => null);
+      const enriched = await cacheCompanySnapshot(updated, existing);
+      applyCompanyState(enriched || updated);
       window.dispatchEvent(new Event('company-updated'));
       setConfirmDeletePic(false);
       setViewPhotoOpen(false);
@@ -305,7 +309,9 @@ export default function Profile() {
       fd.append('saleCustomerMode', companyForm.saleCustomerMode || 'fixed');
       if (logoFile) fd.append('logo', logoFile);
       const updated = await service.updateCompany?.(fd);
-      applyCompanyState(updated);
+      const existing = await getMeta('company_profile').catch(() => null);
+      const enriched = await cacheCompanySnapshot(updated, existing);
+      applyCompanyState(enriched || updated);
       toast.success('Company details updated!');
       window.dispatchEvent(new Event('company-updated'));
       setLogoFile(null);

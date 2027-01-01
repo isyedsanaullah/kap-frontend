@@ -197,8 +197,8 @@ export default function CompanyProfile() {
           setData({
             ...FALLBACK_COMPANY_DATA,
             ...res.data,
-            logo: res.data.logo || FALLBACK_COMPANY_DATA.logo,
-            ownerImage: res.data.ownerImage || FALLBACK_COMPANY_DATA.ownerImage,
+            logo: res.data.logo || '',
+            ownerImage: res.data.ownerImage || '',
             statistics: res.data.statistics || FALLBACK_COMPANY_DATA.statistics,
           });
         }
@@ -223,8 +223,16 @@ export default function CompanyProfile() {
   const [categoriesRef, categoriesVisible] = useScrollAnimation();
   const [developerRef, developerVisible] = useScrollAnimation();
 
-  const companyName = data?.companyName || 'Karachi Auto Parts';
-  const shortcut = data?.shortcut || 'KAP';
+  const companyName = data?.companyName || 'Shop';
+  const shortcut =
+    data?.shortcut?.trim() ||
+    companyName
+      .split(/\s+/)
+      .map((w) => w[0])
+      .join('')
+      .slice(0, 3)
+      .toUpperCase() ||
+    'POS';
 
   const scrollToCategories = () => {
     const target = document.getElementById('categories');
@@ -264,7 +272,7 @@ export default function CompanyProfile() {
               <div className="size-10 rounded-2xl bg-b-depth2 border border-s-subtle p-1.5 flex items-center justify-center group-hover:border-[#0B4D94]/40 transition-colors">
                 <img
                   src={data.logo}
-                  alt="KAP Logo"
+                  alt={`${shortcut || companyName} Logo`}
                   className="size-full object-contain"
                   onError={(e) => {
                     e.currentTarget.style.display = 'none';
@@ -841,6 +849,7 @@ export default function CompanyProfile() {
         <PublicFooter
           brandName={companyName}
           shortcut={shortcut}
+          logo={data?.logo || ''}
           description={data?.businessDescription || FALLBACK_COMPANY_DATA.businessDescription}
           email={data?.email || ''}
           phone={data?.phone || ''}

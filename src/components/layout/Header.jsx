@@ -39,6 +39,7 @@ export default function Header({
   isMobileSaleDetail = false,
   homePath = '/dashboard',
   user,
+  company = null,
   avatarUrl = '',
   searchRoutes = [],
   sidebarCompact = false,
@@ -245,7 +246,9 @@ export default function Header({
 
           <div className="min-w-0">
             <h1 className="truncate text-h5 max-md:text-h6 text-t-primary leading-tight">
-              {isMobile && isDashboard ? 'KAP' : resolvedTitle}
+              {isMobile && isDashboard
+                ? company?.shortcut?.trim() || company?.shopName?.trim() || 'Shop'
+                : resolvedTitle}
             </h1>
             {isDashboard && (
               <p className="hidden sm:block text-caption text-t-tertiary truncate">{todayLabel}</p>

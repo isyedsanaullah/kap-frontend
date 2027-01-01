@@ -198,13 +198,13 @@ export const AuthProvider = ({ children }) => {
           return { id: d.id, name: "", email: "", role: d.role };
         })();
 
-    setUser(userObj);
     localStorage.setItem(TOKEN_KEY, token);
     localStorage.setItem(USER_KEY,  JSON.stringify(userObj));
     resetLocalDBConnection();
     if (typeof caches !== "undefined") {
       caches.delete("kap-api-v1").catch(() => {});
     }
+    setUser(userObj);
     window.dispatchEvent(new CustomEvent("kap-auth-changed", { detail: { action: "login" } }));
     startSessionCutoffChecker();
   };

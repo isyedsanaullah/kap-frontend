@@ -59,7 +59,7 @@ export default function ProfileHeroCard({
         <div className="relative h-full flex items-start justify-between p-5 max-md:p-4">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 border border-white/25 text-white text-caption font-semibold backdrop-blur-xs">
             <HugeIcon icon={SecurityCheckIcon} size={14} tone="inherit" />
-            <span>{company?.shortcut || 'KAP'} Workspace</span>
+            <span>{company?.shortcut || company?.shopName || 'Shop'} Workspace</span>
           </div>
 
           <div className="flex items-center gap-2">

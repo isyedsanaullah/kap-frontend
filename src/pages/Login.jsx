@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import axios from 'axios';
 import {
   ArrowLeft01Icon,
   CreditCardIcon,
@@ -14,6 +15,7 @@ import {
   ViewOffSlashIcon,
   Wifi01Icon,
 } from '@hugeicons/core-free-icons';
+import { API_URL } from '../config';
 import api from '../api/api';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../providers/themeContext';
@@ -45,10 +47,43 @@ const Login = () => {
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [brand, setBrand] = useState({ companyName: '', shortcut: '', logo: '' });
 
   const { login, sessionEndedMessage, clearSessionMessage } = useAuth();
   const { isDark, toggleTheme } = useTheme();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    let active = true;
+    axios
+      .get(`${API_URL}/profile/company/public`, { timeout: 3000 })
+      .then((res) => {
+        if (!active || !res?.data) return;
+        setBrand({
+          companyName: res.data.companyName || '',
+          shortcut: res.data.shortcut || '',
+          logo: res.data.logo || '',
+        });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const brandName = brand.companyName?.trim() || 'POS Workspace';
+  const brandShortcut = (
+    brand.shortcut?.trim() ||
+    (brand.companyName?.trim()
+      ? brand.companyName
+          .trim()
+          .split(/\s+/)
+          .map((w) => w[0])
+          .join('')
+      : 'POS')
+  )
+    .slice(0, 3)
+    .toUpperCase();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -115,11 +150,17 @@ const Login = () => {
         <div className="absolute -bottom-32 -left-32 size-96 rounded-full bg-[#3DBE63]/15 blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex items-center gap-3">
-          <div className="flex items-center justify-center size-11 rounded-2xl bg-white/15 border border-white/25 font-bold text-base tracking-tight">
-            KAP
-          </div>
+          {brand.logo ? (
+            <div className="flex items-center justify-center size-11 rounded-2xl bg-white p-1.5 border border-white/25 overflow-hidden">
+              <img src={brand.logo} alt={brandShortcut} className="size-full object-contain" />
+            </div>
+          ) : (
+            <div className="flex items-center justify-center size-11 rounded-2xl bg-white/15 border border-white/25 font-bold text-base tracking-tight">
+              {brandShortcut}
+            </div>
+          )}
           <div>
-            <p className="text-sub-title-1 font-bold text-white leading-tight">KAP Software</p>
+            <p className="text-sub-title-1 font-bold text-white leading-tight">{brandName}</p>
             <p className="text-caption text-white/70">Wholesale Inventory & Accounts</p>
           </div>
         </div>
@@ -187,9 +228,15 @@ const Login = () => {
           <Card className="p-7 sm:p-8">
             <div className="space-y-6">
               <div className="flex items-center gap-3.5">
-                <div className="flex items-center justify-center size-12 rounded-2xl bg-primary-01 text-white font-bold text-base shrink-0 shadow-widget">
-                  KAP
-                </div>
+                {brand.logo ? (
+                  <div className="flex items-center justify-center size-12 rounded-2xl bg-b-surface1 border border-s-subtle p-1.5 shrink-0 shadow-widget overflow-hidden">
+                    <img src={brand.logo} alt={brandShortcut} className="size-full object-contain" />
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-center size-12 rounded-2xl bg-primary-01 text-white font-bold text-base shrink-0 shadow-widget">
+                    {brandShortcut}
+                  </div>
+                )}
                 <div>
                   <h2 className="text-h5 font-bold text-t-primary">Sign In</h2>
                   <p className="text-caption text-t-secondary mt-0.5">

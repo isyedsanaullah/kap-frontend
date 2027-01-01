@@ -1,10 +1,10 @@
 {
-  "version": "2.39.6",
+  "version": "2.39.7",
   "major": 2,
   "minor": 39,
-  "patch": 6,
-  "expectedCommitCount": 68,
-  "commit": "1ecf8ee",
+  "patch": 7,
+  "expectedCommitCount": 69,
+  "commit": "c0c720c",
   "date": "2027-01-01",
-  "updatedAt": "2027-01-01T13:59:57.914Z"
+  "updatedAt": "2027-01-01T20:27:50.373Z"
 }

@@ -6,6 +6,8 @@ import { useOffline } from '../../context/OfflineContext';
 import { useAppUpdate } from '../../context/appUpdateContext';
 import { usePageHeader } from '../../context/headerContext';
 import { formatBytes } from '../../utils/formatBytes';
+import { getMeta } from '../../db/localDB';
+import { cacheCompanySnapshot } from '../../utils/offlineMedia';
 import AvatarCropModal from '../../features/profile/components/AvatarCropModal';
 import {
   MobileChangePasswordSheet,
@@ -13,7 +15,6 @@ import {
   MobileEditShopSheet,
 } from './MobileSettingsSheets';
 import { SpinnerIcon } from './ActionIcons';
-import GlassSheet from './GlassSheet';
 import { pop } from './pop';
 
 function shortAgo(iso) {
@@ -39,19 +40,6 @@ function TileSvg({ name }) {
         <rect x="5" y="11" width="14" height="9" rx="3" stroke="currentColor" strokeWidth="2.2" />
         <path d="M8 11V8a4 4 0 0 1 8 0v3" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
         <circle cx="12" cy="15.5" r="1.2" fill="currentColor" />
-      </svg>
-    );
-  }
-  if (name === 'photo') {
-    return (
-      <svg viewBox="0 0 24 24" width="26" height="26" fill="none" aria-hidden="true" className="kset-svg">
-        <path
-          d="M4 8.5A2.5 2.5 0 0 1 6.5 6h2l1.2-2h4.6l1.2 2h2A2.5 2.5 0 0 1 20 8.5v9A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5v-9Z"
-          stroke="currentColor"
-          strokeWidth="2.1"
-          strokeLinejoin="round"
-        />
-        <circle cx="12" cy="13" r="3.2" stroke="currentColor" strokeWidth="2.1" />
       </svg>
     );
   }
@@ -133,7 +121,7 @@ export default function MobileSettingsPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  const [sheet, setSheet] = useState(null); // null | 'profile' | 'password' | 'shop' | 'photo'
+  const [sheet, setSheet] = useState(null); // null | 'profile' | 'password' | 'shop'
   const [cropSrc, setCropSrc] = useState('');
   const [cropOpen, setCropOpen] = useState(false);
   const [savingAvatar, setSavingAvatar] = useState(false);
@@ -187,7 +175,7 @@ export default function MobileSettingsPage() {
 
   const displayUser = profileUser || user;
   const isAdmin = (displayUser?.role || user?.role) === 'admin';
-  const avatarUrl = company?.ownerImage || '';
+  const avatarUrl = company?.ownerImage || company?.ownerImageDataUrl || '';
 
   const revokeObjectUrl = () => {
     if (objectUrlRef.current) {
@@ -211,7 +199,6 @@ export default function MobileSettingsPage() {
     revokeObjectUrl();
     const url = URL.createObjectURL(file);
     objectUrlRef.current = url;
-    setSheet(null);
     setCropSrc(url);
     setCropOpen(true);
   };
@@ -222,7 +209,9 @@ export default function MobileSettingsPage() {
       const fd = new FormData();
       fd.append('ownerImage', croppedFile);
       const updated = await service.updateCompany(fd);
-      setCompany(updated);
+      const existing = await getMeta('company_profile').catch(() => null);
+      const enriched = await cacheCompanySnapshot(updated, existing);
+      setCompany(enriched || updated);
       window.dispatchEvent(new Event('company-updated'));
       setCropOpen(false);
       setCropSrc('');
@@ -241,9 +230,10 @@ export default function MobileSettingsPage() {
       const fd = new FormData();
       fd.append('removeOwnerImage', 'true');
       const updated = await service.updateCompany(fd);
-      setCompany(updated);
+      const existing = await getMeta('company_profile').catch(() => null);
+      const enriched = await cacheCompanySnapshot(updated, existing);
+      setCompany(enriched || updated);
       window.dispatchEvent(new Event('company-updated'));
-      setSheet(null);
       pop.deleted('Photo removed');
     } catch (err) {
       pop.error(err?.response?.data?.message || 'Failed to remove photo');
@@ -290,15 +280,7 @@ export default function MobileSettingsPage() {
     { id: 'profile', label: 'Profile', color: '#3649a8', onClick: () => setSheet('profile') },
     { id: 'password', label: 'Password', color: '#a9581a', onClick: () => setSheet('password') },
     ...(isAdmin
-      ? [
-          {
-            id: 'photo',
-            label: 'Photo',
-            color: '#0f6b4f',
-            onClick: () => (avatarUrl ? setSheet('photo') : fileRef.current?.click()),
-          },
-          { id: 'shop', label: 'Shop', color: '#713478', onClick: () => setSheet('shop') },
-        ]
+      ? [{ id: 'shop', label: 'Company', color: '#713478', spanFull: true, onClick: () => setSheet('shop') }]
       : []),
   ];
 
@@ -327,7 +309,7 @@ export default function MobileSettingsPage() {
               t.onClick();
             }}
             style={{ '--c': t.color, '--i': i }}
-            className="kset-tile min-h-[104px] text-left cursor-pointer"
+            className={`kset-tile min-h-[104px] text-left cursor-pointer ${t.spanFull ? 'col-span-2' : ''}`}
           >
             <span className="kset-tile-icon">
               <TileSvg name={t.id} />
@@ -718,9 +700,20 @@ export default function MobileSettingsPage() {
       </section>
 
       {/* Focused 3D Sheets */}
-      {sheet === 'profile' ? (
+      {sheet === 'profile' && !cropOpen ? (
         <MobileEditProfileSheet
           user={displayUser}
+          isAdmin={isAdmin}
+          avatarUrl={avatarUrl}
+          savingAvatar={savingAvatar}
+          onChoosePhoto={() => fileRef.current?.click()}
+          onCropPhoto={() => {
+            if (!avatarUrl) return;
+            revokeObjectUrl();
+            setCropSrc(avatarUrl);
+            setCropOpen(true);
+          }}
+          onRemovePhoto={handleDeletePhoto}
           onSaved={(u) => setProfileUser(u)}
           onClose={() => setSheet(null)}
         />
@@ -736,53 +729,6 @@ export default function MobileSettingsPage() {
           onSaved={(c) => setCompany(c)}
           onClose={() => setSheet(null)}
         />
-      ) : null}
-
-      {sheet === 'photo' ? (
-        <GlassSheet title="Profile Photo" manageHistory={false} onClose={() => setSheet(null)}>
-          <div className="space-y-4">
-            {avatarUrl ? (
-              <div className="kf-field bg-b-surface2 flex justify-center">
-                <img src={avatarUrl} alt="Owner portrait" className="size-40 rounded-full object-cover" />
-              </div>
-            ) : null}
-            <div className="grid grid-cols-1 gap-3">
-              <button
-                type="button"
-                onClick={() => fileRef.current?.click()}
-                className="kset-tile !min-h-[60px] !flex !flex-row !items-center !justify-center !gap-2.5 text-white cursor-pointer"
-                style={{ '--c': '#3649a8', '--i': 0 }}
-              >
-                <TileSvg name="photo" />
-                <span className="text-[16px] font-extrabold">Change Photo</span>
-              </button>
-              {avatarUrl ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSheet(null);
-                    revokeObjectUrl();
-                    setCropSrc(avatarUrl);
-                    setCropOpen(true);
-                  }}
-                  className="kf-key bg-b-surface2 text-t-primary cursor-pointer"
-                >
-                  Crop Current Photo
-                </button>
-              ) : null}
-              {avatarUrl ? (
-                <button
-                  type="button"
-                  disabled={savingAvatar}
-                  onClick={handleDeletePhoto}
-                  className="kprof-signout min-h-[52px] text-white font-extrabold cursor-pointer disabled:opacity-55"
-                >
-                  {savingAvatar ? 'Removing...' : 'Remove Photo'}
-                </button>
-              ) : null}
-            </div>
-          </div>
-        </GlassSheet>
       ) : null}
 
       <AvatarCropModal

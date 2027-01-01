@@ -6,20 +6,28 @@ const fmt = (v) => (Number(v) || 0).toLocaleString();
 const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-US', { year:'numeric', month:'short', day:'numeric' }) : '—';
 const fmtDateTime = (d) => d ? new Date(d).toLocaleString('en-US', { year:'numeric', month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' }) : '—';
 
-const DEFAULT_LOGO_URL = 'https://res.cloudinary.com/dm1dxc98q/image/upload/v1767645526/company/logo.png';
+function detectImageFormat(dataUrl) {
+  if (!dataUrl || typeof dataUrl !== 'string') return 'PNG';
+  if (dataUrl.startsWith('data:image/jpeg') || dataUrl.startsWith('data:image/jpg')) return 'JPEG';
+  if (dataUrl.startsWith('data:image/webp')) return 'WEBP';
+  return 'PNG';
+}
 
 async function loadLogoData(url) {
   if (!url) return null;
+  if (url.startsWith('data:')) return { dataUrl: url, format: detectImageFormat(url) };
   try {
     const res = await fetch(url, { mode: 'cors' });
     if (!res.ok) return null;
     const blob = await res.blob();
-    return await new Promise((resolve) => {
+    const dataUrl = await new Promise((resolve) => {
       const reader = new FileReader();
       reader.onloadend = () => resolve(reader.result);
       reader.onerror = () => resolve(null);
       reader.readAsDataURL(blob);
     });
+    if (!dataUrl) return null;
+    return { dataUrl, format: detectImageFormat(dataUrl) };
   } catch {
     return null;
   }
@@ -32,15 +40,14 @@ export const generatePaymentsPDFClient = async ({
   paymentEvents = [],
   startDate,
   endDate,
-  filterDescription = '',
   company = null,
   filename = 'payments-report.pdf',
   currentPage = 1,
   totalPages = 1,
   isCurrentPageOnly = false,
 }) => {
-  const logoUrl = company?.logo || DEFAULT_LOGO_URL;
-  const logoData = await loadLogoData(logoUrl);
+  const logoUrl = company?.logo || company?.logoDataUrl || '';
+  const logoAsset = await loadLogoData(logoUrl);
 
   const doc = new jsPDF({
     orientation: 'portrait',
@@ -48,7 +55,7 @@ export const generatePaymentsPDFClient = async ({
     format: 'a4',
   });
 
-  const shopName = company?.shopName || 'Karachi Auto Parts';
+  const shopName = company?.shopName || 'Shop';
   const address  = company?.address || '';
   const email    = company?.email || '';
   const phone    = company?.phone || '';
@@ -61,11 +68,13 @@ export const generatePaymentsPDFClient = async ({
 
   // Header Title & Logo
   let textStartX = margin;
-  if (logoData) {
+  if (logoAsset?.dataUrl) {
     try {
-      doc.addImage(logoData, 'PNG', margin, y - 5, 46, 46);
+      doc.addImage(logoAsset.dataUrl, logoAsset.format, margin, y - 5, 46, 46);
       textStartX = margin + 56;
-    } catch {}
+    } catch {
+      // ignore invalid logo image
+    }
   }
 
   doc.setFont('helvetica', 'bold');
@@ -206,8 +215,8 @@ export const generateSinglePaymentPDF = async ({
   company = null,
   filename = 'payment-receipt.pdf',
 }) => {
-  const logoUrl = company?.logo || DEFAULT_LOGO_URL;
-  const logoData = await loadLogoData(logoUrl);
+  const logoUrl = company?.logo || company?.logoDataUrl || '';
+  const logoAsset = await loadLogoData(logoUrl);
 
   const doc = new jsPDF({
     orientation: 'portrait',
@@ -215,7 +224,7 @@ export const generateSinglePaymentPDF = async ({
     format: 'a4',
   });
 
-  const shopName = company?.shopName || 'Karachi Auto Parts';
+  const shopName = company?.shopName || 'Shop';
   const address  = company?.address || '';
   const email    = company?.email || '';
   const phone    = company?.phone || '';
@@ -228,11 +237,13 @@ export const generateSinglePaymentPDF = async ({
 
   // Header Title & Logo
   let textStartX = margin;
-  if (logoData) {
+  if (logoAsset?.dataUrl) {
     try {
-      doc.addImage(logoData, 'PNG', margin, y - 5, 46, 46);
+      doc.addImage(logoAsset.dataUrl, logoAsset.format, margin, y - 5, 46, 46);
       textStartX = margin + 56;
-    } catch {}
+    } catch {
+      // ignore invalid logo image
+    }
   }
 
   doc.setFont('helvetica', 'bold');
