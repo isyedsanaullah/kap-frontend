@@ -26,7 +26,7 @@ export default function AppearanceSection({ theme, onSelectTheme }) {
   return (
     <Card
       title="Appearance & Interface"
-      subtitle="Choose Light or Dark mode for this browser (KAP Brand Blue accent active)"
+      subtitle="Choose Light or Dark mode for this browser"
       icon={Settings01Icon}
     >
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-xl">

@@ -45,7 +45,7 @@ export function getPageTitle(pathname = '') {
   if (pathname.includes('/customers/') && pathname.includes('/edit')) return 'Edit Customer';
   if (pathname.includes('/customers/')) return 'Customer Detail';
   if (pathname.includes('/payment-history/') || pathname.includes('/payments/')) return 'Payment Detail';
-  return PAGE_TITLES[pathname] || 'KAP';
+  return PAGE_TITLES[pathname] || 'Dashboard';
 }
 
 export function shouldHideBottomBar(pathname = '') {

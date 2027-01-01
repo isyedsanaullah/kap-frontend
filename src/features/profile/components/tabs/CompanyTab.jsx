@@ -46,7 +46,7 @@ export default function CompanyTab({
             label="Short Code (Shortcut)"
             value={form.shortcut || ''}
             onChange={(e) => onChange((p) => ({ ...p, shortcut: e.target.value }))}
-            placeholder="e.g. KAP"
+            placeholder="e.g. ABC"
             disabled={saving}
           />
 

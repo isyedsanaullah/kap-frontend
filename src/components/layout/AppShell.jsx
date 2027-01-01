@@ -407,7 +407,7 @@ export default function AppShell() {
             <main className="center-with-sidebar pt-2 max-md:pt-1">
               <ContentArea>
                 <RouteErrorBoundary>
-                  <AppRoutes homePath={effectiveHomePath} isMobile={isMobile} />
+                  <AppRoutes homePath={effectiveHomePath} isMobile={isMobile} company={company} />
                 </RouteErrorBoundary>
                 {!isMobile && (
                   <DashboardFooter

@@ -58,9 +58,21 @@ function NotFoundView({ homePath = '/dashboard' }) {
   );
 }
 
-export default function AppRoutes({ homePath = '/dashboard', isMobile = false }) {
+export default function AppRoutes({ homePath = '/dashboard', isMobile = false, company = null }) {
+  const brandLabel =
+    company?.shortcut?.trim() ||
+    (company?.shopName?.trim()
+      ? company.shopName
+          .trim()
+          .split(/\s+/)
+          .map((w) => w[0])
+          .join('')
+          .slice(0, 3)
+          .toUpperCase()
+      : 'POS');
+
   return (
-    <Suspense fallback={<BrandPulseLoader />}>
+    <Suspense fallback={<BrandPulseLoader label={brandLabel} />}>
       <Routes>
         <Route path="/" element={<Navigate to="/dashboard" replace />} />
         <Route path="/dashboard" element={isMobile ? <MobileHome /> : <Dashboard />} />
