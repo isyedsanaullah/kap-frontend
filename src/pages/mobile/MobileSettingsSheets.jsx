@@ -1,9 +1,22 @@
 import { useRef, useState } from 'react';
 import service from '../../api/service';
+import { getMeta, setMeta } from '../../db/localDB';
 import { ConfirmIcon, IconActionButton } from './ActionIcons';
 import GlassSheet from './GlassSheet';
 import { pop } from './pop';
 import { scrollFieldIntoView } from './useVisibleViewport';
+
+const SALE_MODE_OPTIONS = [
+  { id: 'fixed', label: 'Fixed Only' },
+  { id: 'walkin', label: 'Walk-in Only' },
+  { id: 'both', label: 'Both' },
+];
+
+const SALE_MODE_HELP = {
+  fixed: 'Registered customers required (supports dues & later payments).',
+  walkin: 'Quick counter sales without customer records (paid in full).',
+  both: 'Choose registered customer or quick walk-in on each sale.',
+};
 
 function EyeIcon({ shown }) {
   return (
@@ -301,6 +314,7 @@ export function MobileEditShopSheet({ company, onSaved, onClose }) {
     phone: company?.phone || '',
     email: company?.email || '',
     address: company?.address || '',
+    saleCustomerMode: company?.settings?.saleCustomerMode || 'fixed',
   });
   const [err, setErr] = useState('');
   const [saving, setSaving] = useState(false);
@@ -324,7 +338,13 @@ export function MobileEditShopSheet({ company, onSaved, onClose }) {
         shopName: form.shopName.trim(),
         shortcut: form.shortcut.trim(),
         ownerName: form.ownerName.trim(),
+        saleCustomerMode: form.saleCustomerMode || 'fixed',
       });
+      const existing = await getMeta('company_profile').catch(() => null);
+      await setMeta('company_profile', {
+        ...(existing || {}),
+        ...(updated || {}),
+      }).catch(() => {});
       window.dispatchEvent(new Event('company-updated'));
       pop.added('Shop updated');
       onSaved?.(updated);
@@ -397,6 +417,36 @@ export function MobileEditShopSheet({ company, onSaved, onClose }) {
         {field('ms-shop-owner', 'Owner name', 'ownerName', 'text', 'Owner name')}
         {field('ms-shop-email', 'Shop email', 'email', 'email', 'shop@example.com')}
         {field('ms-shop-addr', 'Address', 'address', 'text', 'Market address')}
+
+        <div className="space-y-2 pt-1">
+          <p className="text-caption font-bold uppercase tracking-wider text-t-secondary px-1">
+            Sale Customers
+          </p>
+          <div className="grid grid-cols-3 gap-2" role="group" aria-label="Sale customer mode">
+            {SALE_MODE_OPTIONS.map((opt) => {
+              const active = form.saleCustomerMode === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => {
+                    navigator.vibrate?.(6);
+                    setForm((p) => ({ ...p, saleCustomerMode: opt.id }));
+                  }}
+                  className={`kf-key !min-h-[46px] !px-1.5 text-[12px] font-extrabold cursor-pointer ${
+                    active ? 'kf-on' : 'bg-b-surface2 text-t-primary'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+          <p className="px-1 text-[12px] font-semibold text-t-secondary">
+            {SALE_MODE_HELP[form.saleCustomerMode] || SALE_MODE_HELP.fixed}
+          </p>
+        </div>
       </div>
     </GlassSheet>
   );

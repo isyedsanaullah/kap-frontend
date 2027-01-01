@@ -1,16 +1,25 @@
 // src/pages/Setting.jsx
 import { useCallback, useEffect, useState } from 'react';
+import { Store01Icon } from '@hugeicons/core-free-icons';
 import { useAuth } from '../context/AuthContext';
 import service from '../api/service';
+import { getMeta, setMeta } from '../db/localDB';
 import { useTheme } from '../providers/themeContext';
 import ContentArea from '../components/layout/ContentArea';
 import { usePageHeader } from '../context/headerContext';
-import { ConfirmModal } from '../components/ui';
+import { Card, ConfirmModal } from '../components/ui';
+import { SegmentedControl } from '../components/shared/SegmentedControl';
 import { useToast } from '../components/shared/toastContext';
 import SessionsSection from '../features/settings/components/SessionsSection';
 import OfflineStorageSection from '../features/settings/components/OfflineStorageSection';
 import AppearanceSection from '../features/settings/components/AppearanceSection';
 import AccountSection from '../features/settings/components/AccountSection';
+
+const SALE_MODE_DESCRIPTIONS = {
+  fixed: 'Registered customers required on every sale (supports dues & later payments).',
+  walkin: 'Quick counter sales without customer records (paid in full with instant invoice).',
+  both: 'Cashiers can choose a registered customer or a quick walk-in sale on each invoice.',
+};
 
 export default function Setting() {
   const { user } = useAuth();
@@ -22,6 +31,55 @@ export default function Setting() {
   const [revokingId, setRevokingId] = useState(null);
   const [revokingAll, setRevokingAll] = useState(false);
   const [confirmModal, setConfirmModal] = useState(null); // { type: 'single' | 'all', session }
+  const [saleCustomerMode, setSaleCustomerMode] = useState('fixed');
+  const [savingSaleMode, setSavingSaleMode] = useState(false);
+  const isAdmin = user?.role === 'admin';
+
+  useEffect(() => {
+    if (!isAdmin) return;
+    let active = true;
+    const loadCompany = async () => {
+      const cached = await getMeta('company_profile').catch(() => null);
+      if (active && cached?.settings?.saleCustomerMode) {
+        setSaleCustomerMode(cached.settings.saleCustomerMode);
+      }
+      if (!navigator.onLine) return;
+      try {
+        const res = await service.getCompany();
+        if (active && res) {
+          setSaleCustomerMode(res.settings?.saleCustomerMode || 'fixed');
+        }
+      } catch {
+        // ignore offline errors
+      }
+    };
+    loadCompany();
+    return () => {
+      active = false;
+    };
+  }, [isAdmin]);
+
+  const handleSaleModeChange = async (nextMode) => {
+    if (savingSaleMode || nextMode === saleCustomerMode) return;
+    const prev = saleCustomerMode;
+    setSaleCustomerMode(nextMode);
+    setSavingSaleMode(true);
+    try {
+      const updated = await service.updateCompany({ saleCustomerMode: nextMode });
+      const existing = await getMeta('company_profile').catch(() => null);
+      await setMeta('company_profile', {
+        ...(existing || {}),
+        ...(updated || {}),
+      }).catch(() => {});
+      window.dispatchEvent(new Event('company-updated'));
+      toast.success('Shop sale customer setting updated');
+    } catch (err) {
+      setSaleCustomerMode(prev);
+      toast.error(err.response?.data?.message || 'Failed to update shop sale setting');
+    } finally {
+      setSavingSaleMode(false);
+    }
+  };
 
   const fetchSessions = useCallback(async () => {
     try {
@@ -104,6 +162,29 @@ export default function Setting() {
       />
 
       <OfflineStorageSection />
+
+      {isAdmin && (
+        <Card
+          title="Shop Sale Settings"
+          subtitle="Choose whether sales require registered customers, allow walk-in counter sales, or support both"
+          icon={Store01Icon}
+        >
+          <div className="space-y-3">
+            <SegmentedControl
+              value={saleCustomerMode}
+              onChange={handleSaleModeChange}
+              items={[
+                { id: 'fixed', label: 'Fixed Customers Only' },
+                { id: 'walkin', label: 'Walk-in Only' },
+                { id: 'both', label: 'Both' },
+              ]}
+            />
+            <p className="text-caption text-t-secondary">
+              {SALE_MODE_DESCRIPTIONS[saleCustomerMode] || SALE_MODE_DESCRIPTIONS.fixed}
+            </p>
+          </div>
+        </Card>
+      )}
 
       <AppearanceSection theme={theme} onSelectTheme={setTheme} />
 

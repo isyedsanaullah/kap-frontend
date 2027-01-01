@@ -94,7 +94,7 @@ export default function MobileSalesPage() {
       if (filter === 'online' && s.paymentMethod !== 'Online') return false;
 
       if (!q) return true;
-      const cust = String(s.customer?.name || '').toLowerCase();
+      const cust = String(s.customer?.name || s.walkInCustomerName || '').toLowerCase();
       const inv = String(s.invoiceNumber || s._id?.slice(-6) || '').toLowerCase();
       const method = String(s.paymentMethod || '').toLowerCase();
       return cust.includes(q) || inv.includes(q) || method.includes(q);
@@ -187,7 +187,7 @@ export default function MobileSalesPage() {
               >
                 <div className="min-w-0 flex-1">
                   <p className="text-[14.5px] font-bold text-t-primary truncate">
-                    {s.customer?.name || 'Cash Customer'}
+                    {s.customer?.name || s.walkInCustomerName || 'Walk-in Customer'}
                   </p>
                   <p className="text-[12px] text-t-secondary mt-0.5 truncate">
                     {inv} · {s.paymentMethod || 'Cash'}

@@ -263,13 +263,20 @@ async function executeDraft(draft, tempIdMap = {}) {
       return c;
     }
     case DRAFT_TYPES.CREATE_SALE: {
-      const customerId = await resolveRefId(
-        draft.data?.customer || draft.data?.customerId,
-        'customer',
-        tempIdMap
-      );
-      if (!OID_RE.test(customerId)) {
-        throw new Error('Customer must be synced before syncing this sale.');
+      const isWalkIn =
+        Boolean(draft.data?.isWalkIn) ||
+        (!draft.data?.customer && !draft.data?.customerId);
+
+      let customerId = null;
+      if (!isWalkIn) {
+        customerId = await resolveRefId(
+          draft.data?.customer || draft.data?.customerId,
+          'customer',
+          tempIdMap
+        );
+        if (!OID_RE.test(customerId)) {
+          throw new Error('Customer must be synced before syncing this sale.');
+        }
       }
 
       const rawMyProducts = Array.isArray(draft.data?.myProducts) ? draft.data.myProducts : [];
@@ -297,12 +304,14 @@ async function executeDraft(draft, tempIdMap = {}) {
         originalPrice: Number(r.originalPrice) || 0,
       }));
 
-      const rawDue = draft.data?.lastDueDate ? new Date(draft.data.lastDueDate) : null;
+      const rawDue = !isWalkIn && draft.data?.lastDueDate ? new Date(draft.data.lastDueDate) : null;
       const lastDueDate =
         rawDue && !Number.isNaN(rawDue.getTime()) ? draft.data.lastDueDate : null;
 
       const payload = {
-        customer: customerId,
+        customer: isWalkIn ? null : customerId,
+        isWalkIn,
+        walkInCustomerName: isWalkIn ? String(draft.data?.walkInCustomerName || '').trim() : '',
         paymentMethod: draft.data?.paymentMethod === 'Online' ? 'Online' : 'Cash',
         paidAmount: Number(draft.data?.paidAmount) || 0,
         lastDueDate,

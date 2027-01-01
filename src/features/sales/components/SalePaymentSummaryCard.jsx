@@ -9,6 +9,7 @@ const fmt = (v) => (Number(v) || 0).toLocaleString();
  */
 export default function SalePaymentSummaryCard({
   isEdit,
+  isWalkIn = false,
   paymentMethod,
   onChangePaymentMethod,
   paidAmount,
@@ -51,17 +52,25 @@ export default function SalePaymentSummaryCard({
             max={totalAmount}
             icon={MoneyReceive01Icon}
             value={paidAmount}
+            disabled={isWalkIn}
+            readOnly={isWalkIn}
             onChange={(e) => onChangePaidAmount(e.target.value)}
-            helperText={`Maximum: PKR ${fmt(totalAmount)}`}
+            helperText={
+              isWalkIn
+                ? 'Full payment on counter / walk-in sale'
+                : `Maximum: PKR ${fmt(totalAmount)}`
+            }
           />
 
-          <Field
-            label="Due Date (optional)"
-            type="date"
-            icon={Calendar03Icon}
-            value={lastDueDate}
-            onChange={(e) => onChangeLastDueDate(e.target.value)}
-          />
+          {!isWalkIn && (
+            <Field
+              label="Due Date (optional)"
+              type="date"
+              icon={Calendar03Icon}
+              value={lastDueDate}
+              onChange={(e) => onChangeLastDueDate(e.target.value)}
+            />
+          )}
 
           <div className="pt-3 border-t border-s-subtle space-y-2.5">
             <div className="flex items-center justify-between">

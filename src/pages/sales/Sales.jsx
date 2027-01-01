@@ -134,7 +134,7 @@ const Sales = () => {
     return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
   };
 
-  const getCustomerName = (sale) => sale.customer?.name || 'CASH';
+  const getCustomerName = (sale) => sale.customer?.name || sale.walkInCustomerName || 'Walk-in Customer';
   const getSoldBy = (sale) => sale.createdBy?.name || sale.soldBy || '—';
   const getDue = (sale) => Math.max((Number(sale.totalAmount) || 0) - (Number(sale.paidAmount) || 0), 0);
 

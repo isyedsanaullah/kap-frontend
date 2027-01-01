@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import service from '../../api/service';
 import { useOffline } from '../../context/OfflineContext';
-import { getCachedCustomers, getCachedProducts } from '../../db/localDB';
+import { getCachedCustomers, getCachedProducts, getMeta } from '../../db/localDB';
 import MobileCreateSaleAddItemSheet from './MobileSaleAddItemSheet';
 import MobileSaleCustomerField from './MobileSaleCustomerField';
 import MobileSaleItemsList from './MobileSaleItemsList';
@@ -27,6 +27,9 @@ export default function MobileCreateSalePage() {
   const [customers, setCustomers] = useState([]);
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [saleCustomerMode, setSaleCustomerMode] = useState('fixed');
+  const [saleType, setSaleType] = useState('fixed');
+  const [walkInName, setWalkInName] = useState('');
 
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [customerSearch, setCustomerSearch] = useState('');
@@ -52,9 +55,34 @@ export default function MobileCreateSalePage() {
 
   useEffect(() => {
     let active = true;
+    const applyMode = (modeRaw) => {
+      const mode = modeRaw === 'walkin' || modeRaw === 'both' ? modeRaw : 'fixed';
+      setSaleCustomerMode(mode);
+      setSaleType((prev) => {
+        if (mode === 'fixed') return 'fixed';
+        if (mode === 'walkin') return 'walkin';
+        return prev;
+      });
+    };
+    const loadMode = async () => {
+      const cachedComp = await getMeta('company_profile').catch(() => null);
+      if (active && cachedComp?.settings?.saleCustomerMode) {
+        applyMode(cachedComp.settings.saleCustomerMode);
+      }
+      if (!navigator.onLine) return;
+      try {
+        const comp = await service.getCompany();
+        if (active && comp) {
+          applyMode(comp.settings?.saleCustomerMode);
+        }
+      } catch {
+        // keep cached / default 'fixed'
+      }
+    };
     const load = async () => {
       setLoading(true);
       try {
+        loadMode();
         if (!navigator.onLine) {
           const [cc, cp] = await Promise.all([getCachedCustomers(), getCachedProducts()]);
           if (!active) return;
@@ -82,8 +110,10 @@ export default function MobileCreateSalePage() {
       }
     };
     load();
+    window.addEventListener('company-updated', loadMode);
     return () => {
       active = false;
+      window.removeEventListener('company-updated', loadMode);
     };
   }, []);
 
@@ -124,16 +154,26 @@ export default function MobileCreateSalePage() {
     [myProducts, customProducts]
   );
 
+  const isWalkIn =
+    saleCustomerMode === 'walkin' || (saleCustomerMode === 'both' && saleType === 'walkin');
+
+  useEffect(() => {
+    if (isWalkIn && paidPadOpen) {
+      setPaidPadOpen(false);
+    }
+  }, [isWalkIn, paidPadOpen]);
+
   const openPaidPad = useCallback(() => {
+    if (isWalkIn) return;
     setPaidPadOpen(true);
     scrollFieldIntoView(paidFieldRef.current);
-  }, []);
+  }, [isWalkIn]);
 
   const handleSubmit = async () => {
     if (inFlightRef.current || submitting) return;
 
     const nextErr = {
-      customer: !selectedCustomer ? 'Select a customer.' : '',
+      customer: !isWalkIn && !selectedCustomer ? 'Select a customer.' : '',
       items: !myProducts.length && !customProducts.length ? 'Add at least one product.' : '',
     };
     if (nextErr.customer || nextErr.items) {
@@ -142,17 +182,20 @@ export default function MobileCreateSalePage() {
       return;
     }
 
-    const paid = Number(paidAmount) || 0;
-    const due = Math.max(totalAmount - paid, 0);
+    const cleanWalkInName = walkInName.trim();
+    const paid = isWalkIn ? totalAmount : Number(paidAmount) || 0;
+    const due = isWalkIn ? 0 : Math.max(totalAmount - paid, 0);
     let lastDueDate = null;
-    if (due > 0) {
+    if (!isWalkIn && due > 0) {
       const d = new Date();
       d.setDate(d.getDate() + 7);
       lastDueDate = d.toISOString().split('T')[0];
     }
 
     const payload = {
-      customer: selectedCustomer._id,
+      customer: isWalkIn ? null : selectedCustomer._id,
+      isWalkIn,
+      walkInCustomerName: isWalkIn ? cleanWalkInName : '',
       paymentMethod,
       paidAmount: paid,
       lastDueDate,
@@ -178,10 +221,13 @@ export default function MobileCreateSalePage() {
 
     try {
       if (!isOnline) {
+        const draftLabelName = isWalkIn
+          ? cleanWalkInName || 'Walk-in Customer'
+          : selectedCustomer.name;
         await addDraft(
           DRAFT_TYPES.CREATE_SALE,
           payload,
-          `Sale PKR ${totalAmount.toLocaleString()} for ${selectedCustomer.name}`
+          `Sale PKR ${totalAmount.toLocaleString()} for ${draftLabelName}`
         );
         pop.draft('Saved as draft');
         window.dispatchEvent(new CustomEvent('kap-mobile-refresh'));
@@ -204,6 +250,17 @@ export default function MobileCreateSalePage() {
   return (
     <div className={`space-y-4 ${paidPadOpen ? 'pb-80' : 'pb-6'}`}>
       <MobileSaleCustomerField
+        saleCustomerMode={saleCustomerMode}
+        isWalkIn={isWalkIn}
+        onChangeSaleType={(next) => {
+          setSaleType(next);
+          setErrors((e) => ({ ...e, customer: '' }));
+          if (next === 'walkin') {
+            setPaidPadOpen(false);
+          }
+        }}
+        walkInName={walkInName}
+        onChangeWalkInName={setWalkInName}
         customers={customers}
         loading={loading}
         selectedCustomer={selectedCustomer}
@@ -245,6 +302,7 @@ export default function MobileCreateSalePage() {
       />
 
       <MobileSalePaymentBar
+        isWalkIn={isWalkIn}
         paymentMethod={paymentMethod}
         onChangeMethod={(m) => {
           setPaidPadOpen(false);

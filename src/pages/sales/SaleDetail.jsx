@@ -213,10 +213,11 @@ export default function SaleDetail() {
             >
               <dl className="divide-y divide-s-subtle">
                 {[
-                  ['Name', sale.customer?.name || 'Cash Customer'],
+                  ['Name', sale.customer?.name || sale.walkInCustomerName || 'Walk-in Customer'],
                   ['Phone', sale.customer?.phone],
                   ['Address', sale.customer?.address],
                   ['Company', sale.customer?.companyName],
+                  ...(!sale.customer ? [['Type', 'Direct / Counter Sale']] : []),
                 ]
                   .filter(([, v]) => v)
                   .map(([label, value]) => (

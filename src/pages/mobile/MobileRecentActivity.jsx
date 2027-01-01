@@ -31,9 +31,7 @@ function groupPaymentBatches(list) {
     .sort((a, b) => new Date(b.date) - new Date(a.date))
     .slice(0, 5);
 }
-
 const byNewest = (a, b) => new Date(b.createdAt) - new Date(a.createdAt);
-
 function Chevron() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="kact-chev">
@@ -41,7 +39,6 @@ function Chevron() {
     </svg>
   );
 }
-
 /**
  * Recent Activity for Phone Home (< 768px).
  * Pairs with MobileActionCards: same surface, hairlines, type scale and palette.
@@ -187,7 +184,7 @@ export default function MobileRecentActivity({ isOnline = true, isAdmin = true, 
                     <HugeIcon icon={Invoice01Icon} size={18} />
                   </span>
                   <span className="kact-main">
-                    <span className="kact-name">{s.customer?.name || 'Cash Customer'}</span>
+                    <span className="kact-name">{s.customer?.name || s.walkInCustomerName || 'Walk-in Customer'}</span>
                     <span className="kact-meta">
                       <span className="kact-inv">{s.invoiceNumber || s._id?.slice(-6).toUpperCase()}</span>
                       <i aria-hidden="true" />

@@ -1,6 +1,13 @@
 import { useMemo } from 'react';
 import { Building03Icon, Call02Icon, Location01Icon, Mail01Icon, UserIcon } from '@hugeicons/core-free-icons';
 import { Button, Card, Field } from '../../../../components/ui';
+import { SegmentedControl } from '../../../../components/shared/SegmentedControl';
+
+const SALE_MODE_DESCRIPTIONS = {
+  fixed: 'Registered customers required on every sale (supports dues & later payments).',
+  walkin: 'Quick counter sales without customer records (paid in full with instant invoice).',
+  both: 'Cashiers can choose a registered customer or a quick walk-in sale on each invoice.',
+};
 
 /**
  * Pure JSX Company Details & Logo upload tab for Profile.
@@ -86,6 +93,24 @@ export default function CompanyTab({
           placeholder="Short summary of your products and services..."
           disabled={saving}
         />
+
+        <div className="space-y-2">
+          <label className="flex items-center text-button text-t-primary">
+            Sale Customer Mode
+          </label>
+          <SegmentedControl
+            value={form.saleCustomerMode || 'fixed'}
+            onChange={(val) => onChange((p) => ({ ...p, saleCustomerMode: val }))}
+            items={[
+              { id: 'fixed', label: 'Fixed Customers Only' },
+              { id: 'walkin', label: 'Walk-in Only' },
+              { id: 'both', label: 'Both' },
+            ]}
+          />
+          <p className="text-[11px] text-t-tertiary">
+            {SALE_MODE_DESCRIPTIONS[form.saleCustomerMode || 'fixed']}
+          </p>
+        </div>
 
         <div>
           <label className="flex items-center mb-2 text-button text-t-primary">Company Logo</label>

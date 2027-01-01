@@ -95,7 +95,8 @@ export default function MobileSearchPage() {
         return (
           inv.includes(q) ||
           String(s._id || '').toLowerCase().includes(q) ||
-          s.customer?.name?.toLowerCase().includes(q)
+          s.customer?.name?.toLowerCase().includes(q) ||
+          s.walkInCustomerName?.toLowerCase().includes(q)
         );
       })
       .slice(0, 20);

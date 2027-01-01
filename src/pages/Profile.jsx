@@ -64,6 +64,7 @@ export default function Profile() {
     phone: '',
     email: '',
     businessDescription: '',
+    saleCustomerMode: 'fixed',
   });
   const [logoFile, setLogoFile] = useState(null);
   const [logoUrl, setLogoUrl] = useState('');
@@ -109,6 +110,7 @@ export default function Profile() {
       phone: res.phone || '',
       email: res.email || '',
       businessDescription: res.businessDescription || '',
+      saleCustomerMode: res.settings?.saleCustomerMode || 'fixed',
     });
     setLogoUrl(res.logo || res.logoDataUrl || '');
   }, []);
@@ -300,6 +302,7 @@ export default function Profile() {
       fd.append('email', companyForm.email);
       fd.append('address', companyForm.address);
       fd.append('businessDescription', companyForm.businessDescription);
+      fd.append('saleCustomerMode', companyForm.saleCustomerMode || 'fixed');
       if (logoFile) fd.append('logo', logoFile);
       const updated = await service.updateCompany?.(fd);
       applyCompanyState(updated);

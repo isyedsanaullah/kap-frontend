@@ -95,7 +95,7 @@ export default function MobileSearchResults({
                   {s.invoiceNumber || `INV-${String(s._id || '').slice(-6).toUpperCase()}`}
                 </span>
                 <span className="block text-[13px] text-t-secondary truncate">
-                  {s.customer?.name || 'Walk-in'}
+                  {s.customer?.name || s.walkInCustomerName || 'Walk-in Customer'}
                 </span>
               </span>
               <span className="shrink-0 text-right tabular-nums">

@@ -10,6 +10,11 @@ const AMBER = 'text-[#a9581a] dark:text-[#fbbf24]';
  * Top customer search & selection for Phone Create Sale.
  */
 export default function MobileSaleCustomerField({
+  saleCustomerMode = 'fixed',
+  isWalkIn = false,
+  onChangeSaleType,
+  walkInName = '',
+  onChangeWalkInName,
   customers = [],
   loading = false,
   selectedCustomer = null,
@@ -31,23 +36,83 @@ export default function MobileSaleCustomerField({
       .slice(0, 20);
   }, [customers, search]);
 
+  const modeToggle =
+    saleCustomerMode === 'both' ? (
+      <div className="grid grid-cols-2 gap-2.5" role="group" aria-label="Customer type">
+        <button
+          type="button"
+          aria-pressed={!isWalkIn}
+          onClick={() => {
+            navigator.vibrate?.(6);
+            onChangeSaleType?.('fixed');
+          }}
+          className={`kf-key !min-h-[46px] text-[13px] font-extrabold cursor-pointer ${
+            !isWalkIn ? 'kf-on' : 'bg-b-surface2 text-t-primary'
+          }`}
+        >
+          Fixed Customer
+        </button>
+        <button
+          type="button"
+          aria-pressed={isWalkIn}
+          onClick={() => {
+            navigator.vibrate?.(6);
+            onChangeSaleType?.('walkin');
+          }}
+          className={`kf-key !min-h-[46px] text-[13px] font-extrabold cursor-pointer ${
+            isWalkIn ? 'kf-on' : 'bg-b-surface2 text-t-primary'
+          }`}
+        >
+          Walk-in Sale
+        </button>
+      </div>
+    ) : null;
+
+  if (isWalkIn) {
+    return (
+      <div className="space-y-2.5">
+        {modeToggle}
+        <div className="kf-field bg-b-surface2">
+          <label htmlFor="cs-walkin-name" className="block text-caption text-t-secondary">
+            Customer name (optional)
+          </label>
+          <input
+            id="cs-walkin-name"
+            type="text"
+            value={walkInName}
+            onChange={(e) => onChangeWalkInName?.(e.target.value)}
+            placeholder="Walk-in Customer (optional)"
+            className="mt-1 w-full bg-transparent text-[16px] font-bold text-t-primary placeholder:text-t-tertiary outline-none"
+          />
+        </div>
+        <p className="px-1 text-[12px] font-semibold text-t-secondary">
+          Direct invoice &amp; full payment · No customer record saved
+        </p>
+      </div>
+    );
+  }
+
   if (selectedCustomer) {
     const due = Number(selectedCustomer.dueRemainings) || 0;
     return (
-      <div className="kf-field kf-row bg-b-surface2">
-        <div className="min-w-0 flex-1">
-          <span className="block text-[17px] font-extrabold text-t-primary truncate">{selectedCustomer.name}</span>
-          <span className={`block text-[13px] font-bold tabular-nums ${due > 0 ? AMBER : 'text-t-secondary'}`}>
-            {due > 0 ? `Due PKR ${fmt(due)}` : 'Clear'}
-          </span>
+      <div className="space-y-2.5">
+        {modeToggle}
+        <div className="kf-field kf-row bg-b-surface2">
+          <div className="min-w-0 flex-1">
+            <span className="block text-[17px] font-extrabold text-t-primary truncate">{selectedCustomer.name}</span>
+            <span className={`block text-[13px] font-bold tabular-nums ${due > 0 ? AMBER : 'text-t-secondary'}`}>
+              {due > 0 ? `Due PKR ${fmt(due)}` : 'Clear'}
+            </span>
+          </div>
+          <IconActionButton label="Change customer" variant="neutral" icon={<ChangeIcon />} onClick={onClear} className="!min-h-11 !min-w-11 !px-3" />
         </div>
-        <IconActionButton label="Change customer" variant="neutral" icon={<ChangeIcon />} onClick={onClear} className="!min-h-11 !min-w-11 !px-3" />
       </div>
     );
   }
 
   return (
     <div className="space-y-2.5">
+      {modeToggle}
       <div className={`kf-field ksearch bg-b-surface2 ${error ? 'kf-err' : ''}`}>
         <HugeIcon icon={Search01Icon} size={19} className="shrink-0 text-t-secondary" />
         <input

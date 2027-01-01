@@ -25,6 +25,9 @@ export default function SaleEdit() {
   const [products, setProducts] = useState([]);
   const [customerSearch, setCustomerSearch] = useState('');
   const [selectedCustomer, setSelectedCustomer] = useState(null);
+  const [saleCustomerMode, setSaleCustomerMode] = useState('fixed');
+  const [isWalkIn, setIsWalkIn] = useState(false);
+  const [walkInName, setWalkInName] = useState('');
   const [myProducts, setMyProducts] = useState([]);
   const [customProducts, setCustomProducts] = useState([]);
   const [paymentMethod, setPaymentMethod] = useState('Cash');
@@ -37,30 +40,47 @@ export default function SaleEdit() {
   useEffect(() => {
     const load = async () => {
       try {
-        const [custRes, prodRes] = await Promise.all([
+        const [custRes, prodRes, compRes] = await Promise.allSettled([
           service.getCustomersForSale(),
           service.getProducts({ limit: 9999 }),
+          service.getCompany(),
         ]);
-        const custList = Array.isArray(custRes)
-          ? custRes
-          : Array.isArray(custRes?.customers)
-            ? custRes.customers
-            : Array.isArray(custRes?.data)
-              ? custRes.data
+        if (custRes.status === 'rejected' || prodRes.status === 'rejected') {
+          throw new Error('Failed to load data');
+        }
+        const custList = Array.isArray(custRes.value)
+          ? custRes.value
+          : Array.isArray(custRes.value?.customers)
+            ? custRes.value.customers
+            : Array.isArray(custRes.value?.data)
+              ? custRes.value.data
               : [];
         setCustomers(custList);
-        const prodList = Array.isArray(prodRes?.products)
-          ? prodRes.products
-          : Array.isArray(prodRes?.data)
-            ? prodRes.data
-            : Array.isArray(prodRes)
-              ? prodRes
+        const prodList = Array.isArray(prodRes.value?.products)
+          ? prodRes.value.products
+          : Array.isArray(prodRes.value?.data)
+            ? prodRes.value.data
+            : Array.isArray(prodRes.value)
+              ? prodRes.value
               : [];
         setProducts(prodList);
 
+        const mode =
+          compRes.status === 'fulfilled'
+            ? compRes.value?.settings?.saleCustomerMode || 'fixed'
+            : 'fixed';
+        setSaleCustomerMode(mode);
+
         if (isEdit) {
           const sale = await service.getSaleById(id);
-          setSelectedCustomer(sale.customer);
+          if (!sale.customer) {
+            setIsWalkIn(true);
+            setWalkInName(sale.walkInCustomerName || '');
+            setSelectedCustomer(null);
+          } else {
+            setIsWalkIn(false);
+            setSelectedCustomer(sale.customer);
+          }
           setMyProducts(
             sale.myProducts?.map((i) => ({
               product: i.product?._id || i.product,
@@ -73,6 +93,8 @@ export default function SaleEdit() {
           setPaymentMethod(sale.paymentMethod || 'Cash');
           setPaidAmount(sale.paidAmount || 0);
           setLastDueDate(sale.lastDueDate ? sale.lastDueDate.split('T')[0] : '');
+        } else {
+          setIsWalkIn(mode === 'walkin');
         }
       } catch {
         setError('Failed to load data');
@@ -87,12 +109,14 @@ export default function SaleEdit() {
     ...customProducts.map((i) => (Number(i.salePrice) || 0) * (Number(i.quantitySold) || 0)),
   ].reduce((a, b) => a + b, 0);
 
-  const dueAmount = Math.max(totalAmount - (Number(paidAmount) || 0), 0);
+  const effectivePaidAmount = isWalkIn ? totalAmount : Number(paidAmount) || 0;
+  const dueAmount = isWalkIn ? 0 : Math.max(totalAmount - effectivePaidAmount, 0);
 
-  const paymentStatus =
-    Number(paidAmount) >= totalAmount && totalAmount > 0
+  const paymentStatus = isWalkIn
+    ? 'Fully Paid'
+    : effectivePaidAmount >= totalAmount && totalAmount > 0
       ? 'Fully Paid'
-      : Number(paidAmount) > 0
+      : effectivePaidAmount > 0
         ? 'Partial'
         : 'Unpaid';
 
@@ -117,7 +141,7 @@ export default function SaleEdit() {
   /* Submit */
   const handleSubmit = async () => {
     setError(null);
-    if (!selectedCustomer) return setError('Please select a customer.');
+    if (!isWalkIn && !selectedCustomer) return setError('Please select a customer.');
     if (!myProducts.length && !customProducts.length) return setError('Add at least one product.');
     for (const r of myProducts) {
       if (!r.product) return setError('Select a product for every inventory row.');
@@ -128,21 +152,25 @@ export default function SaleEdit() {
     }
 
     // Auto-set due date to +7 days if there's a balance due but no date chosen
-    const autoDate = (() => {
-      if (lastDueDate) return lastDueDate;
-      const due = Math.max(totalAmount - (Number(paidAmount) || 0), 0);
-      if (due > 0) {
-        const d = new Date();
-        d.setDate(d.getDate() + 7);
-        return d.toISOString().split('T')[0];
-      }
-      return null;
-    })();
+    const autoDate = isWalkIn
+      ? null
+      : (() => {
+          if (lastDueDate) return lastDueDate;
+          const due = Math.max(totalAmount - (Number(paidAmount) || 0), 0);
+          if (due > 0) {
+            const d = new Date();
+            d.setDate(d.getDate() + 7);
+            return d.toISOString().split('T')[0];
+          }
+          return null;
+        })();
 
     const payload = {
-      customer: selectedCustomer._id,
+      customer: isWalkIn ? null : selectedCustomer._id,
+      isWalkIn,
+      walkInCustomerName: isWalkIn ? walkInName.trim() : '',
       paymentMethod,
-      paidAmount: Number(paidAmount) || 0,
+      paidAmount: isWalkIn ? totalAmount : Number(paidAmount) || 0,
       lastDueDate: autoDate,
       myProducts: myProducts.map((r) => ({
         product: r.product,
@@ -177,7 +205,10 @@ export default function SaleEdit() {
     }
   };
 
-  const canSubmit = Boolean(selectedCustomer) && Boolean(myProducts.length || customProducts.length) && !loading;
+  const canSubmit =
+    Boolean(isWalkIn || selectedCustomer) &&
+    Boolean(myProducts.length || customProducts.length) &&
+    !loading;
 
   usePageHeader({
     title: isEdit ? 'Edit Sale' : 'Create Sale',
@@ -202,6 +233,12 @@ export default function SaleEdit() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
         <div className="lg:col-span-2 space-y-5">
           <SaleCustomerCard
+            saleCustomerMode={saleCustomerMode}
+            isWalkIn={isWalkIn}
+            isEdit={isEdit}
+            walkInName={walkInName}
+            onToggleWalkIn={(val) => setIsWalkIn(Boolean(val))}
+            onChangeWalkInName={setWalkInName}
             selectedCustomer={selectedCustomer}
             customerSearch={customerSearch}
             filteredCustomers={filteredCustomers}
@@ -234,9 +271,10 @@ export default function SaleEdit() {
 
         <SalePaymentSummaryCard
           isEdit={isEdit}
+          isWalkIn={isWalkIn}
           paymentMethod={paymentMethod}
           onChangePaymentMethod={setPaymentMethod}
-          paidAmount={paidAmount}
+          paidAmount={isWalkIn ? totalAmount : paidAmount}
           onChangePaidAmount={setPaidAmount}
           lastDueDate={lastDueDate}
           onChangeLastDueDate={setLastDueDate}
@@ -244,7 +282,9 @@ export default function SaleEdit() {
           dueAmount={dueAmount}
           paymentStatus={paymentStatus}
           itemCount={myProducts.length + customProducts.length}
-          selectedCustomerName={selectedCustomer?.name}
+          selectedCustomerName={
+            isWalkIn ? walkInName.trim() || 'Walk-in Customer' : selectedCustomer?.name
+          }
           canSubmit={canSubmit}
           loading={loading}
           onSubmit={handleSubmit}
