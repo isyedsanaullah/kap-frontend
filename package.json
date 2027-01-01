@@ -1,7 +1,7 @@
 {
   "name": "client",
   "private": true,
-  "version": "0.0.0",
+  "version": "2.39.6",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
@@ -9,7 +9,8 @@
     "share": "concurrently \"npm run dev\" \"npm run tunnel\"",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "version:bump": "node scripts/update-version.js"
   },
   "dependencies": {
     "@hugeicons/core-free-icons": "^4.4.0",

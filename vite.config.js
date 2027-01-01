@@ -9,6 +9,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 
 function readBuildVersionMeta(command) {
   let gitCommit = 'dev';
+  let gitCommitCount = 0;
   try {
     gitCommit = execSync('git rev-parse --short HEAD', {
       stdio: ['ignore', 'pipe', 'ignore'],
@@ -19,23 +20,46 @@ function readBuildVersionMeta(command) {
     // Fallback when .git is unavailable
   }
 
-  let appVersion = '2.12.0';
   try {
-    const backendVerPath = path.resolve(process.cwd(), '../backend/version.json');
-    if (fs.existsSync(backendVerPath)) {
-      const parsed = JSON.parse(fs.readFileSync(backendVerPath, 'utf8'));
-      if (parsed?.version) appVersion = String(parsed.version);
+    gitCommitCount = Number(
+      execSync('git rev-list --count HEAD', {
+        stdio: ['ignore', 'pipe', 'ignore'],
+      })
+        .toString()
+        .trim()
+    ) || 0;
+  } catch {
+    // Fallback when .git is unavailable or shallow
+  }
+
+  let appVersion = '2.39.5';
+  let expectedCommitCount = 0;
+  try {
+    const versionFilePath = path.resolve(process.cwd(), 'version.json');
+    if (fs.existsSync(versionFilePath)) {
+      const parsed = JSON.parse(fs.readFileSync(versionFilePath, 'utf8'));
+      if (parsed?.version) appVersion = String(parsed.version).replace(/^v/i, '');
+      expectedCommitCount = Number(parsed?.expectedCommitCount) || 0;
     } else {
       const pkgPath = path.resolve(process.cwd(), 'package.json');
       if (fs.existsSync(pkgPath)) {
         const parsed = JSON.parse(fs.readFileSync(pkgPath, 'utf8'));
         if (parsed?.version && parsed.version !== '0.0.0') {
-          appVersion = String(parsed.version);
+          appVersion = String(parsed.version).replace(/^v/i, '');
         }
       }
     }
   } catch {
     // Fallback to default appVersion
+  }
+
+  // Auto-increment patch if commits were pushed outside the local pre-commit hook
+  if (expectedCommitCount > 0 && gitCommitCount > expectedCommitCount) {
+    const m = appVersion.match(/^(\d+)\.(\d+)\.(\d+)$/);
+    if (m) {
+      const extra = gitCommitCount - expectedCommitCount;
+      appVersion = `${m[1]}.${m[2]}.${Number(m[3]) + extra}`;
+    }
   }
 
   const builtAt = new Date().toISOString();

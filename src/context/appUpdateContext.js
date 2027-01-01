@@ -4,7 +4,7 @@ export const AppUpdateContext = createContext({
   updateAvailable: false,
   checking: false,
   updating: false,
-  currentVersion: '2.12.0',
+  currentVersion: '2.39.5',
   currentBuildId: '',
   currentCommit: 'dev',
   latestVersion: null,

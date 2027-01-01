@@ -4,6 +4,7 @@ import { DashboardSquare01Icon, Home01Icon, PackageIcon } from '@hugeicons/core-
 import { useAuth } from '../../context/AuthContext';
 import { useSidebar } from '../../context/sidebarState';
 import { useOffline } from '../../context/OfflineContext';
+import { useAppUpdate } from '../../context/appUpdateContext';
 import { getMeta } from '../../db/localDB';
 import { cacheCompanySnapshot } from '../../utils/offlineMedia';
 import HeaderProvider from '../../context/HeaderProvider';
@@ -61,6 +62,7 @@ export default function AppShell() {
     setMoreOpen,
   } = useSidebar();
   const { isOnline, pendingCount } = useOffline();
+  const { currentVersion } = useAppUpdate();
   const isMobile = useIsMobile();
   const location = useLocation();
   const navigate = useNavigate();
@@ -390,7 +392,7 @@ export default function AppShell() {
                 <RouteErrorBoundary>
                   <AppRoutes homePath={effectiveHomePath} isMobile={isMobile} />
                 </RouteErrorBoundary>
-                {!isMobile && <DashboardFooter isOnline={isOnline} />}
+                {!isMobile && <DashboardFooter isOnline={isOnline} version={`v${currentVersion}`} />}
               </ContentArea>
             </main>
           </div>
