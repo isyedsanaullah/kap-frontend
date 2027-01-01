@@ -16,6 +16,14 @@ export default function SalePaymentSummaryCard({
   onChangePaidAmount,
   lastDueDate,
   onChangeLastDueDate,
+  subtotalAmount = 0,
+  discountEnabled = false,
+  onToggleDiscount,
+  discountType = 'percent',
+  onChangeDiscountType,
+  discountValue = '',
+  onChangeDiscountValue,
+  discountAmount = 0,
   totalAmount,
   dueAmount,
   paymentStatus,
@@ -43,6 +51,63 @@ export default function SalePaymentSummaryCard({
               ]}
               className="w-full"
             />
+          </div>
+
+          <div className="p-3.5 rounded-2xl bg-b-surface1 border border-s-subtle space-y-3">
+            <label className="flex items-center justify-between gap-2 cursor-pointer select-none">
+              <span className="text-button text-t-primary">Add Discount</span>
+              <input
+                type="checkbox"
+                checked={discountEnabled}
+                onChange={(e) => onToggleDiscount?.(e.target.checked)}
+                className="size-4 rounded accent-[#0B4D94] cursor-pointer"
+              />
+            </label>
+
+            {discountEnabled && (
+              <div className="space-y-3 pt-2 border-t border-s-subtle">
+                <SegmentedControl
+                  value={discountType}
+                  onChange={onChangeDiscountType}
+                  items={[
+                    { id: 'percent', label: 'Percentage (%)' },
+                    { id: 'amount', label: 'Rupees (PKR)' },
+                  ]}
+                  className="w-full"
+                />
+                <Field
+                  label={discountType === 'percent' ? 'Discount (%)' : 'Discount (PKR)'}
+                  type="number"
+                  min="0"
+                  max={discountType === 'percent' ? 100 : subtotalAmount || undefined}
+                  value={discountValue}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === '') {
+                      onChangeDiscountValue?.('');
+                      return;
+                    }
+                    const n = Number(val);
+                    if (!Number.isFinite(n) || n < 0) return;
+                    if (discountType === 'percent' && n > 100) {
+                      onChangeDiscountValue?.('100');
+                      return;
+                    }
+                    if (discountType === 'amount' && subtotalAmount > 0 && n > subtotalAmount) {
+                      onChangeDiscountValue?.(String(subtotalAmount));
+                      return;
+                    }
+                    onChangeDiscountValue?.(val);
+                  }}
+                  placeholder={discountType === 'percent' ? 'e.g. 10' : 'e.g. 500'}
+                  helperText={
+                    discountAmount > 0
+                      ? `Discount subtracted: − PKR ${fmt(discountAmount)}`
+                      : 'Enter discount to subtract from grand total'
+                  }
+                />
+              </div>
+            )}
           </div>
 
           <Field
@@ -98,6 +163,15 @@ export default function SalePaymentSummaryCard({
               ['Products', `${itemCount} items`],
               ['Customer', selectedCustomerName || 'Not selected'],
               ['Payment Method', paymentMethod],
+              ...(discountAmount > 0
+                ? [
+                    ['Subtotal', `PKR ${fmt(subtotalAmount)}`],
+                    [
+                      discountType === 'percent' ? `Discount (${discountValue}%)` : 'Discount',
+                      `− PKR ${fmt(discountAmount)}`,
+                    ],
+                  ]
+                : []),
               ['Paid Amount', `PKR ${fmt(paidAmount)}`],
             ].map(([label, val]) => (
               <div key={label} className="flex items-center justify-between gap-2">

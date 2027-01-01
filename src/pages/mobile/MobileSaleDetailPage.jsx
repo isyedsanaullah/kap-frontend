@@ -369,6 +369,25 @@ export default function MobileSaleDetailPage() {
           </p>
         </div>
 
+        {Number(sale.discountAmount || 0) > 0 ? (
+          <div className="relative z-10 mt-3 grid grid-cols-2 gap-2.5">
+            <div className="rounded-[14px] bg-white/18 px-3 py-2">
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-white/80">Subtotal</span>
+              <span className="block mt-0.5 text-[14px] font-extrabold text-white tabular-nums">
+                PKR {fmt(sale.subtotalAmount || totalAmount + Number(sale.discountAmount || 0))}
+              </span>
+            </div>
+            <div className="rounded-[14px] bg-white/18 px-3 py-2">
+              <span className="block text-[10px] font-bold uppercase tracking-wider text-white/80">
+                Discount{sale.discountType === 'percent' && sale.discountValue ? ` (${sale.discountValue}%)` : ''}
+              </span>
+              <span className="block mt-0.5 text-[14px] font-extrabold text-white tabular-nums">
+                − PKR {fmt(sale.discountAmount)}
+              </span>
+            </div>
+          </div>
+        ) : null}
+
         {!isPaid ? (
           <div className={`relative z-10 mt-3.5 grid gap-2.5 ${isPartial ? 'grid-cols-2' : 'grid-cols-1'}`}>
             {isPartial ? (

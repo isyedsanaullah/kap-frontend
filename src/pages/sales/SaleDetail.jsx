@@ -293,6 +293,27 @@ export default function SaleDetail() {
                 ))}
 
                 <div className="border-t border-s-subtle pt-3 space-y-2">
+                  {Number(sale.discountAmount || 0) > 0 && (
+                    <>
+                      <div className="flex justify-between">
+                        <span className="text-t-secondary">Subtotal</span>
+                        <span className="font-mono font-semibold text-t-primary tabular-nums">
+                          PKR {fmt(sale.subtotalAmount || totalAmount + Number(sale.discountAmount || 0))}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-t-secondary">
+                          Discount
+                          {sale.discountType === 'percent' && sale.discountValue
+                            ? ` (${sale.discountValue}%)`
+                            : ''}
+                        </span>
+                        <span className="font-mono font-semibold text-[#1E7B3A] dark:text-[#3DBE63] tabular-nums">
+                          − PKR {fmt(sale.discountAmount)}
+                        </span>
+                      </div>
+                    </>
+                  )}
                   <div className="flex justify-between">
                     <span className="text-t-secondary">Total</span>
                     <span className="font-mono font-bold text-t-primary tabular-nums">PKR {fmt(totalAmount)}</span>

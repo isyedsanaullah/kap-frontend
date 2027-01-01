@@ -40,6 +40,9 @@ export default function MobileCreateSalePage() {
   const [paymentMethod, setPaymentMethod] = useState('Cash');
   const [paidAmount, setPaidAmount] = useState('0');
   const [paidPadOpen, setPaidPadOpen] = useState(false);
+  const [discountEnabled, setDiscountEnabled] = useState(false);
+  const [discountType, setDiscountType] = useState('percent');
+  const [discountValue, setDiscountValue] = useState('');
   const [errors, setErrors] = useState({ customer: '', items: '' });
   const [submitting, setSubmitting] = useState(false);
 
@@ -145,13 +148,29 @@ export default function MobileCreateSalePage() {
     return map;
   }, [products]);
 
-  const totalAmount = useMemo(
+  const subtotalAmount = useMemo(
     () =>
       [
         ...myProducts.map((i) => (Number(i.salePrice) || 0) * (Number(i.quantitySold) || 0)),
         ...customProducts.map((i) => (Number(i.salePrice) || 0) * (Number(i.quantitySold) || 0)),
       ].reduce((a, b) => a + b, 0),
     [myProducts, customProducts]
+  );
+
+  const discountAmount = useMemo(() => {
+    if (!discountEnabled) return 0;
+    const raw = Number(discountValue) || 0;
+    if (raw <= 0 || subtotalAmount <= 0) return 0;
+    if (discountType === 'percent') {
+      const pct = Math.min(100, Math.max(0, raw));
+      return Math.round(((subtotalAmount * pct) / 100) * 100) / 100;
+    }
+    return Math.round(Math.min(subtotalAmount, Math.max(0, raw)) * 100) / 100;
+  }, [discountEnabled, discountType, discountValue, subtotalAmount]);
+
+  const totalAmount = useMemo(
+    () => Math.max(0, Math.round((subtotalAmount - discountAmount) * 100) / 100),
+    [subtotalAmount, discountAmount]
   );
 
   const isWalkIn =
@@ -199,6 +218,8 @@ export default function MobileCreateSalePage() {
       paymentMethod,
       paidAmount: paid,
       lastDueDate,
+      discountType: discountEnabled && discountAmount > 0 ? discountType : 'none',
+      discountValue: discountEnabled && discountAmount > 0 ? Number(discountValue) || 0 : 0,
       myProducts: myProducts.map((r) => ({
         product: r.product,
         quantitySold: Number(r.quantitySold),
@@ -312,6 +333,17 @@ export default function MobileCreateSalePage() {
         paidPadOpen={paidPadOpen}
         paidFieldRef={paidFieldRef}
         onOpenPaidPad={openPaidPad}
+        subtotalAmount={subtotalAmount}
+        discountEnabled={discountEnabled}
+        onToggleDiscount={(next) => {
+          setDiscountEnabled(next);
+          if (!next) setDiscountValue('');
+        }}
+        discountType={discountType}
+        onChangeDiscountType={setDiscountType}
+        discountValue={discountValue}
+        onChangeDiscountValue={setDiscountValue}
+        discountAmount={discountAmount}
         totalAmount={totalAmount}
         submitting={submitting}
         isOnline={isOnline}

@@ -315,6 +315,11 @@ async function executeDraft(draft, tempIdMap = {}) {
         paymentMethod: draft.data?.paymentMethod === 'Online' ? 'Online' : 'Cash',
         paidAmount: Number(draft.data?.paidAmount) || 0,
         lastDueDate,
+        discountType:
+          draft.data?.discountType === 'percent' || draft.data?.discountType === 'amount'
+            ? draft.data.discountType
+            : 'none',
+        discountValue: Number(draft.data?.discountValue) || 0,
         myProducts,
         customProducts,
       };

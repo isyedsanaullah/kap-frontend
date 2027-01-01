@@ -33,6 +33,9 @@ export default function SaleEdit() {
   const [paymentMethod, setPaymentMethod] = useState('Cash');
   const [paidAmount, setPaidAmount] = useState(0);
   const [lastDueDate, setLastDueDate] = useState('');
+  const [discountEnabled, setDiscountEnabled] = useState(false);
+  const [discountType, setDiscountType] = useState('percent');
+  const [discountValue, setDiscountValue] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -93,6 +96,15 @@ export default function SaleEdit() {
           setPaymentMethod(sale.paymentMethod || 'Cash');
           setPaidAmount(sale.paidAmount || 0);
           setLastDueDate(sale.lastDueDate ? sale.lastDueDate.split('T')[0] : '');
+          if (Number(sale.discountAmount || 0) > 0 && sale.discountType && sale.discountType !== 'none') {
+            setDiscountEnabled(true);
+            setDiscountType(sale.discountType);
+            setDiscountValue(String(sale.discountValue ?? ''));
+          } else {
+            setDiscountEnabled(false);
+            setDiscountType('percent');
+            setDiscountValue('');
+          }
         } else {
           setIsWalkIn(mode === 'walkin');
         }
@@ -104,10 +116,23 @@ export default function SaleEdit() {
   }, [id, isEdit]);
 
   /* Live totals */
-  const totalAmount = [
+  const subtotalAmount = [
     ...myProducts.map((i) => (Number(i.salePrice) || 0) * (Number(i.quantitySold) || 0)),
     ...customProducts.map((i) => (Number(i.salePrice) || 0) * (Number(i.quantitySold) || 0)),
   ].reduce((a, b) => a + b, 0);
+
+  const discountAmount = (() => {
+    if (!discountEnabled) return 0;
+    const raw = Number(discountValue) || 0;
+    if (raw <= 0 || subtotalAmount <= 0) return 0;
+    if (discountType === 'percent') {
+      const pct = Math.min(100, Math.max(0, raw));
+      return Math.round(((subtotalAmount * pct) / 100) * 100) / 100;
+    }
+    return Math.round(Math.min(subtotalAmount, Math.max(0, raw)) * 100) / 100;
+  })();
+
+  const totalAmount = Math.max(0, Math.round((subtotalAmount - discountAmount) * 100) / 100);
 
   const effectivePaidAmount = isWalkIn ? totalAmount : Number(paidAmount) || 0;
   const dueAmount = isWalkIn ? 0 : Math.max(totalAmount - effectivePaidAmount, 0);
@@ -172,6 +197,8 @@ export default function SaleEdit() {
       paymentMethod,
       paidAmount: isWalkIn ? totalAmount : Number(paidAmount) || 0,
       lastDueDate: autoDate,
+      discountType: discountEnabled && discountAmount > 0 ? discountType : 'none',
+      discountValue: discountEnabled && discountAmount > 0 ? Number(discountValue) || 0 : 0,
       myProducts: myProducts.map((r) => ({
         product: r.product,
         quantitySold: Number(r.quantitySold),
@@ -278,6 +305,17 @@ export default function SaleEdit() {
           onChangePaidAmount={setPaidAmount}
           lastDueDate={lastDueDate}
           onChangeLastDueDate={setLastDueDate}
+          subtotalAmount={subtotalAmount}
+          discountEnabled={discountEnabled}
+          onToggleDiscount={(next) => {
+            setDiscountEnabled(next);
+            if (!next) setDiscountValue('');
+          }}
+          discountType={discountType}
+          onChangeDiscountType={setDiscountType}
+          discountValue={discountValue}
+          onChangeDiscountValue={setDiscountValue}
+          discountAmount={discountAmount}
           totalAmount={totalAmount}
           dueAmount={dueAmount}
           paymentStatus={paymentStatus}
