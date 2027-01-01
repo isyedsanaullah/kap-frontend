@@ -14,6 +14,12 @@ import { replayQueueSafely }     from './utils/offlineSyncReplay.js';
 precacheAndRoute(self.__WB_MANIFEST);
 cleanupOutdatedCaches();
 
+/* ── 1b. Never cache app-version.json so update checks stay live ── */
+registerRoute(
+  ({ url }) => url.pathname.endsWith('/app-version.json'),
+  new NetworkOnly()
+);
+
 /* ── 2. Cache GET /api/* with NetworkFirst (5s timeout) ─────────
  * If network responds → serve it and update cache.
  * If offline or timeout → serve stale cached response.
@@ -74,11 +80,7 @@ for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
   );
 }
 
-/* ── 4. Skip waiting and claim clients so new SW activates immediately ── */
-self.addEventListener('install', () => {
-  self.skipWaiting();
-});
-
+/* ── 4. Activate new SW only when user triggers SKIP_WAITING ─────── */
 self.addEventListener('activate', (event) => {
   event.waitUntil(self.clients.claim());
 });

@@ -20,6 +20,7 @@ import MobileMoreSheet from './MobileMoreSheet';
 import NotificationsDrawer from './NotificationsDrawer';
 import PopHost from '../../pages/mobile/PopToast';
 import MobileHomeBg from '../../pages/mobile/MobileHomeBg';
+import MobileUpdateAlert from '../../pages/mobile/MobileUpdateAlert';
 import ProfileMenu from './ProfileMenu';
 import RouteErrorBoundary from './RouteErrorBoundary';
 import AppRoutes from './AppRoutes';
@@ -379,6 +380,8 @@ export default function AppShell() {
           />
 
           {isMobile && <MobilePullToRefresh />}
+
+          {isMobile && <MobileUpdateAlert />}
 
           <div className="relative z-[1] lg:pt-22 pt-0 pb-8 max-md:pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))]">
             <main className="center-with-sidebar pt-2 max-md:pt-1">

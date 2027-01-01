@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import service from '../../api/service';
 import { useAuth } from '../../context/AuthContext';
 import { useOffline } from '../../context/OfflineContext';
+import { useAppUpdate } from '../../context/appUpdateContext';
 import { usePageHeader } from '../../context/headerContext';
 import { formatBytes } from '../../utils/formatBytes';
 import AvatarCropModal from '../../features/profile/components/AvatarCropModal';
@@ -113,6 +114,16 @@ export default function MobileSettingsPage() {
     downloadAll,
     fetchSyncEstimate,
   } = useOffline();
+  const {
+    updateAvailable,
+    checking: checkingUpdate,
+    updating: applyingUpdate,
+    currentVersion,
+    currentCommit,
+    latestVersion,
+    checkForUpdate,
+    applyUpdate,
+  } = useAppUpdate();
   const fileRef = useRef(null);
   const objectUrlRef = useRef(null);
 
@@ -494,6 +505,119 @@ export default function MobileSettingsPage() {
                   : 'Download Now'}
             </span>
           </button>
+        </div>
+      </section>
+
+      {/* App Update Status & Manual Check */}
+      <section className="space-y-2.5" aria-label="App update">
+        <div className="flex items-center justify-between px-1">
+          <h2 className="text-caption font-bold uppercase tracking-wider text-t-secondary">
+            App Update
+          </h2>
+          <span className="text-[11px] font-bold text-t-secondary tabular-nums">
+            v{currentVersion}
+          </span>
+        </div>
+
+        <div className="kset-dev bg-b-surface2 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-t-tertiary">
+                {updateAvailable ? 'New Version Ready' : 'Status'}
+              </p>
+              <p
+                className={`text-[19px] font-extrabold leading-tight mt-0.5 flex items-center gap-1.5 ${
+                  updateAvailable
+                    ? 'text-[#3649a8] dark:text-[#93c5fd]'
+                    : 'text-[#0f6b4f] dark:text-[#6ee7b7]'
+                }`}
+              >
+                {!updateAvailable && (
+                  <svg viewBox="0 0 24 24" width="19" height="19" fill="none" aria-hidden="true">
+                    <path
+                      d="M4.5 12.5 9.5 17.5 19.5 6.5"
+                      stroke="currentColor"
+                      strokeWidth="2.6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                )}
+                <span>{updateAvailable ? 'Update Available' : 'Updated Version'}</span>
+              </p>
+              <p className="text-[11px] font-semibold text-t-secondary tabular-nums mt-0.5 truncate">
+                {updateAvailable
+                  ? `Current v${currentVersion}${
+                      latestVersion && latestVersion !== currentVersion
+                        ? ` → v${latestVersion}`
+                        : ''
+                    }`
+                  : `Version v${currentVersion} · ${currentCommit}`}
+              </p>
+            </div>
+          </div>
+
+          {updateAvailable ? (
+            <button
+              type="button"
+              disabled={applyingUpdate}
+              onClick={() => {
+                navigator.vibrate?.(8);
+                applyUpdate();
+              }}
+              style={{ '--c': '#3649a8', '--i': 0 }}
+              className="kset-tile !min-h-[52px] !py-2.5 w-full flex items-center justify-center gap-2.5 text-white cursor-pointer disabled:opacity-75"
+            >
+              {applyingUpdate ? (
+                <SpinnerIcon />
+              ) : (
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
+                  <path
+                    d="M12 3v12m0 0-5-5m5 5 5-5M5 20h14"
+                    stroke="currentColor"
+                    strokeWidth="2.3"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              )}
+              <span className="text-[15px] font-extrabold">
+                {applyingUpdate ? 'Updating...' : 'Update Now'}
+              </span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={checkingUpdate || !isOnline}
+              onClick={async () => {
+                navigator.vibrate?.(6);
+                const res = await checkForUpdate({ manual: true });
+                if (!res?.online) {
+                  pop.error('Offline');
+                } else if (res?.updateAvailable) {
+                  pop.added('Update available');
+                } else {
+                  pop.added('Updated version');
+                }
+              }}
+              className="kf-key !min-h-[48px] !py-2 w-full flex items-center justify-center gap-2 bg-b-surface1 text-t-primary text-[14px] font-extrabold cursor-pointer disabled:opacity-60"
+            >
+              {checkingUpdate ? (
+                <SpinnerIcon />
+              ) : (
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" aria-hidden="true">
+                  <path
+                    d="M20 12a8 8 0 1 1-2.5-5.8M20 3v5h-5"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              )}
+              <span>{checkingUpdate ? 'Checking...' : 'Check for Update'}</span>
+            </button>
+          )}
         </div>
       </section>
 

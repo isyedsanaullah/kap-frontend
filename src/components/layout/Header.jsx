@@ -15,6 +15,7 @@ import { HugeIcon } from '../icons/HugeIcon';
 import { Button } from '../ui/Button';
 import { usePWASync } from '../../hooks/usePWASync';
 import { useOffline } from '../../context/OfflineContext';
+import { useAppUpdate } from '../../context/appUpdateContext';
 import { useHeaderConfig } from '../../context/headerContext';
 import { pop } from '../../pages/mobile/pop';
 import HeaderSearch from './HeaderSearch';
@@ -63,6 +64,7 @@ export default function Header({
     fetchSyncEstimate,
   } = useOffline();
   const headerConfig = useHeaderConfig();
+  const { updateAvailable, updating, applyUpdate } = useAppUpdate();
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [failedAvatarUrl, setFailedAvatarUrl] = useState(null);
   const [manualChecking, setManualChecking] = useState(false);
@@ -265,6 +267,44 @@ export default function Header({
                 Receive ₨
               </Button>
             </div>
+
+            {isMobile && updateAvailable && (
+              <button
+                type="button"
+                disabled={updating}
+                onClick={() => {
+                  navigator.vibrate?.(8);
+                  applyUpdate();
+                }}
+                aria-label="Update app now"
+                title="Update app now"
+                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-full ksync-glass ksync-glass--update text-[#0B4D94] dark:text-[#93c5fd] text-[12px] font-extrabold cursor-pointer active:scale-95 transition-transform disabled:opacity-65"
+              >
+                <svg
+                  width="15"
+                  height="15"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                  className={updating ? 'kai-spin' : ''}
+                >
+                  {updating ? (
+                    <path d="M21 12a9 9 0 1 1-6.219-8.56" />
+                  ) : (
+                    <>
+                      <path d="M12 3v12" />
+                      <path d="m7 10 5 5 5-5" />
+                      <path d="M5 20h14" />
+                    </>
+                  )}
+                </svg>
+                <span>{updating ? 'Updating...' : 'Update Now'}</span>
+              </button>
+            )}
 
             <SyncStatusPill
               isOnline={isMobile ? effectiveOnline : isOnline}

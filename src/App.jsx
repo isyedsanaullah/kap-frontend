@@ -7,6 +7,7 @@ import { useTheme }         from "./providers/themeContext";
 import { SidebarProvider }  from "./context/SidebarContext";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { OfflineProvider }  from "./context/OfflineContext";
+import AppUpdateProvider      from "./context/AppUpdateProvider";
 import AppShell             from "./components/layout/AppShell";
 import Login                from "./pages/Login";
 import CompanyProfile       from "./pages/CompanyProfile";
@@ -68,27 +69,29 @@ export default function App() {
       <ThemeProvider>
         <AppThemeWrapper>
           <AuthProvider>
-            <OfflineProvider>
-              <SidebarProvider>
-                <ToastProvider>
-                  <DatabaseErrorPopup />
-                  <ShopSuspendedOverlay />
-                  <Routes>
-                    <Route path="/" element={<RootRoute />} />
-                    <Route path="/company" element={<CompanyProfile />} />
-                    <Route path="/login" element={<Login />} />
-                    <Route
-                      path="/*"
-                      element={
-                        <ProtectedRoute>
-                          <AppShell />
-                        </ProtectedRoute>
-                      }
-                    />
-                  </Routes>
-                </ToastProvider>
-              </SidebarProvider>
-            </OfflineProvider>
+            <AppUpdateProvider>
+              <OfflineProvider>
+                <SidebarProvider>
+                  <ToastProvider>
+                    <DatabaseErrorPopup />
+                    <ShopSuspendedOverlay />
+                    <Routes>
+                      <Route path="/" element={<RootRoute />} />
+                      <Route path="/company" element={<CompanyProfile />} />
+                      <Route path="/login" element={<Login />} />
+                      <Route
+                        path="/*"
+                        element={
+                          <ProtectedRoute>
+                            <AppShell />
+                          </ProtectedRoute>
+                        }
+                      />
+                    </Routes>
+                  </ToastProvider>
+                </SidebarProvider>
+              </OfflineProvider>
+            </AppUpdateProvider>
           </AuthProvider>
         </AppThemeWrapper>
       </ThemeProvider>

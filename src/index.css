@@ -846,6 +846,11 @@ html[data-theme="dark"] [data-app]:not([data-theme="light"]) {
   border: 1px solid rgba(40, 154, 72, 0.3);
 }
 
+.ksync-glass--update {
+  background: rgba(239, 246, 255, 0.72);
+  border: 1px solid rgba(11, 77, 148, 0.34);
+}
+
 .dark .ksync-glass,
 [data-theme="dark"] .ksync-glass {
   --ksync-sheen: rgba(255, 255, 255, 0.16);
@@ -869,6 +874,72 @@ html[data-theme="dark"] [data-app]:not([data-theme="light"]) {
 [data-theme="dark"] .ksync-glass--synced {
   background: rgba(10, 36, 24, 0.52);
   border-color: rgba(61, 190, 99, 0.34);
+}
+
+.dark .ksync-glass--update,
+[data-theme="dark"] .ksync-glass--update {
+  background: rgba(15, 38, 72, 0.62);
+  border-color: rgba(96, 165, 250, 0.42);
+}
+
+.kupd-alert {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(11, 77, 148, 0.24);
+  -webkit-backdrop-filter: blur(18px) saturate(155%);
+  backdrop-filter: blur(18px) saturate(155%);
+  box-shadow: 0 8px 24px -10px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.kupd-alert-icon {
+  display: grid;
+  place-items: center;
+  width: 2.15rem;
+  height: 2.15rem;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: rgba(11, 77, 148, 0.12);
+  color: #0b4d94;
+}
+
+.kupd-alert-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  height: 2.1rem;
+  padding: 0 0.78rem;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: #0b4d94;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px -4px rgba(11, 77, 148, 0.55);
+}
+
+.dark .kupd-alert,
+[data-theme="dark"] .kupd-alert {
+  background: rgba(17, 24, 39, 0.68);
+  border-color: rgba(96, 165, 250, 0.34);
+  box-shadow: 0 10px 26px -10px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.dark .kupd-alert-icon,
+[data-theme="dark"] .kupd-alert-icon {
+  background: rgba(96, 165, 250, 0.2);
+  color: #93c5fd;
+}
+
+.dark .kupd-alert-btn,
+[data-theme="dark"] .kupd-alert-btn {
+  background: #2563eb;
+  color: #ffffff;
 }
 
 /* ==========================================================================
